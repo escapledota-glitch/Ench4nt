@@ -9,6 +9,7 @@ import Dialog from '@mui/material/Dialog';
 import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from '../drama-ui';
+import { QPayCheckout, useQPayEnabled } from '../drama-qpay';
 import { formatDate, useDramaAuth, translateError } from '../drama-auth';
 import { PLANS, planName, formatPrice, PLAN_BENEFITS, FREE_EPISODES } from '../drama-data';
 
@@ -212,6 +213,8 @@ export function DramaPlansView() {
 // ТУРШИЛТЫН төлбөр. QPay холбох үед энд нэхэмжлэх (QR) үүсгэж харуулна.
 
 function PayDialog({ plan, onClose, onPay, next }) {
+  const qpay = useQPayEnabled();
+  const { subscription } = useDramaAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
@@ -259,7 +262,7 @@ function PayDialog({ plan, onClose, onPay, next }) {
               </Box>
               <Box sx={{ mt: 2, fontSize: 20, fontWeight: 800 }}>Амжилттай!</Box>
               <Box sx={{ mt: 1, fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
-                Таны {plan.name} багц <b>{formatDate(done.expires_at)}</b> хүртэл идэвхтэй боллоо.
+                Таны {plan.name} багц <b>{formatDate(done.expires_at || subscription?.expires_at)}</b> хүртэл идэвхтэй боллоо.
               </Box>
               <Box
                 component={RouterLink}
@@ -292,8 +295,11 @@ function PayDialog({ plan, onClose, onPay, next }) {
                 <Box sx={{ fontSize: 20, fontWeight: 900 }}>{formatPrice(plan.price)}</Box>
               </Box>
 
+              {qpay && <QPayCheckout kind="plan" item={plan.id} amount={plan.price} onPaid={() => setDone({})} />}
+              {qpay === false && (
+              <>
               <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: 'rgba(212,175,106,0.12)', color: '#e3c07a', fontSize: 13, lineHeight: 1.55 }}>
-                Туршилтын горим: жинхэнэ мөнгө татахгүй. QPay холбогдсоны дараа энд QR код гарна.
+                Туршилтын горим: бодит төлбөр хийгдэхгүй.
               </Box>
 
               {error && (
@@ -331,6 +337,8 @@ function PayDialog({ plan, onClose, onPay, next }) {
                   {busy ? 'Түр хүлээнэ үү…' : 'Төлөх (тест)'}
                 </Box>
               </Box>
+              </>
+              )}
             </>
           )}
         </Box>

@@ -10,6 +10,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from './drama-ui';
 import { useDramaAuth } from './drama-auth';
+import { QPayCheckout, useQPayEnabled } from './drama-qpay';
 import { PLANS, priceOf, isForSale, formatPrice } from './drama-data';
 
 // ----------------------------------------------------------------------
@@ -59,6 +60,7 @@ export function BuyButton({ series, sx, onBought }) {
 export function BuyDialog({ series, open, onClose, onBought }) {
   const pathname = usePathname();
   const { user, buySeries } = useDramaAuth();
+  const qpay = useQPayEnabled();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -146,10 +148,20 @@ export function BuyDialog({ series, open, onClose, onBought }) {
                 >
                   Худалдаж авахын тулд нэвтэрнэ үү
                 </Box>
+              ) : qpay ? (
+                <QPayCheckout
+                  kind="movie"
+                  item={series.id}
+                  amount={priceOf(series)}
+                  onPaid={() => {
+                    setDone(true);
+                    onBought?.();
+                  }}
+                />
               ) : (
                 <>
                   <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: 'rgba(212,175,106,0.12)', color: '#e3c07a', fontSize: 13, lineHeight: 1.55 }}>
-                    Туршилтын горим: бодит төлбөр хийгдэхгүй. QPay холбогдсоны дараа энд QR код гарна.
+                    Туршилтын горим: бодит төлбөр хийгдэхгүй.
                   </Box>
                   {error && (
                     <Box role="alert" sx={{ mt: 1.5, p: 1.5, borderRadius: 2, bgcolor: 'rgba(239,68,68,0.12)', color: '#fca5a5', fontSize: 13 }}>

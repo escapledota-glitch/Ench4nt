@@ -15,6 +15,10 @@ export const dynamic = 'force-dynamic';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function POST(request) {
+  // QPay тохируулсан бол үнэгүй туршилтын худалдан авалтыг зөвшөөрөхгүй
+  if (process.env.QPAY_USERNAME && process.env.QPAY_PASSWORD && process.env.QPAY_INVOICE_CODE) {
+    return json({ error: 'QPay-ээр төлнө үү' }, 410);
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return json({ error: 'Сервер тохируулаагүй байна' }, 503);

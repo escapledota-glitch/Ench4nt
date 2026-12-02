@@ -94,6 +94,12 @@ export function DramaAuthProvider({ children }) {
     [loadSubscription]
   );
 
+  // Төлбөр төлсний дараа багц/худалдан авалтыг дахин уншина
+  const refreshAccess = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    await loadSubscription(data.session?.user);
+  }, [loadSubscription]);
+
   useEffect(() => {
     if (!supabase) return undefined;
 
@@ -185,6 +191,7 @@ export function DramaAuthProvider({ children }) {
       owns: (seriesId) => owned.includes(seriesId),
       canWatch: (seriesId) => isSubscribed || owned.includes(seriesId),
       buySeries,
+      refreshAccess,
       signIn,
       signUp,
       signInWithProvider,
@@ -194,7 +201,7 @@ export function DramaAuthProvider({ children }) {
       signOut,
       startTestSubscription,
     };
-  }, [loading, user, subscription, owned, buySeries, signIn, signUp, signInWithProvider, signInWithPhoneToken, resetPassword, updatePassword, signOut, startTestSubscription]);
+  }, [loading, user, subscription, owned, buySeries, refreshAccess, signIn, signUp, signInWithProvider, signInWithPhoneToken, resetPassword, updatePassword, signOut, startTestSubscription]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
