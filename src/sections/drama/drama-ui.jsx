@@ -254,9 +254,9 @@ export function PosterCard({ series, progressEp, width }) {
         }}
       >
         <Box component="img" src={series.poster} alt={series.title} loading="lazy" sx={{ width: 1, height: 1, objectFit: 'cover' }} />
-        <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%)' }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%)' }} />
         {/* Дээд талын нимгэн гэрэл */}
-        <Box sx={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)' }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 'inherit', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)' }} />
 
         {/* Нэг мөрөнд: тэмдэг зүүн дээд, үнэ баруун дээд — бүх карт дээр ижил өндөрт, давхцахгүй */}
         {(series.badge || showPrice) && (
@@ -379,7 +379,7 @@ export function RankCard({ series, rank }) {
       <Box className="poster" sx={{ position: 'relative', zIndex: 1, flex: 1, aspectRatio: '3 / 4', borderRadius: 2, overflow: 'hidden', bgcolor: C.surface2, boxShadow: '-12px 0 30px -8px rgba(0,0,0,0.9)' }}>
         <Box component="img" src={series.poster} alt={series.title} loading="lazy" sx={{ width: 1, height: 1, objectFit: 'cover' }} />
         <PriceTag series={series} />
-        <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent 55%)' }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent 55%)' }} />
         <Box sx={{ position: 'absolute', left: 8, right: 8, bottom: 8, fontSize: 13, fontWeight: 800, lineHeight: 1.25 }}>{series.title}</Box>
       </Box>
     </Box>

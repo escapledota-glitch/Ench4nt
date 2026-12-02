@@ -425,7 +425,7 @@ export function DramaPlayerView({ id, initialEp }) {
       sx={{
         cursor: ui ? 'auto' : 'none',
         position: 'fixed',
-        inset: 0,
+        top: 0, right: 0, bottom: 0, left: 0,
         zIndex: 1200,
         bgcolor: '#000',
         color: '#fff',
@@ -441,7 +441,7 @@ export function DramaPlayerView({ id, initialEp }) {
         sx={{
           display: { xs: 'none', md: 'block' },
           position: 'absolute',
-          inset: 0,
+          top: 0, right: 0, bottom: 0, left: 0,
           width: 1,
           height: 1,
           objectFit: 'cover',
@@ -470,7 +470,7 @@ export function DramaPlayerView({ id, initialEp }) {
           key={ep}
           sx={{
             position: 'absolute',
-            inset: 0,
+            top: 0, right: 0, bottom: 0, left: 0,
             animation: `${dir > 0 ? 'epUp' : 'epDown'} 380ms cubic-bezier(.2,.8,.2,1)`,
             '@keyframes epUp': { from: { transform: 'translateY(18%)', opacity: 0 }, to: { transform: 'none', opacity: 1 } },
             '@keyframes epDown': { from: { transform: 'translateY(-18%)', opacity: 0 }, to: { transform: 'none', opacity: 1 } },
@@ -577,12 +577,12 @@ export function DramaPlayerView({ id, initialEp }) {
               window.addEventListener('pointerup', up);
               place(e);
             }}
-            sx={{ position: 'absolute', inset: 0, zIndex: 3, cursor: 'crosshair', touchAction: 'none' }}
+            sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 3, cursor: 'crosshair', touchAction: 'none' }}
           />
         )}
 
         {/* Дээд, доод сүүдэр */}
-        <Box sx={{ ...fade, pointerEvents: 'none', position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, transparent 18%, transparent 62%, rgba(0,0,0,0.8) 100%)' }} />
+        <Box sx={{ ...fade, pointerEvents: 'none', position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, transparent 18%, transparent 62%, rgba(0,0,0,0.8) 100%)' }} />
 
         {/* Дээд мөр */}
         <Box
@@ -716,7 +716,7 @@ export function DramaPlayerView({ id, initialEp }) {
           <Box
             sx={{
               position: 'absolute',
-              inset: 0,
+              top: 0, right: 0, bottom: 0, left: 0,
               zIndex: 2,
               bgcolor: previewEnded ? 'rgba(11,10,9,0.78)' : 'transparent',
               backdropFilter: previewEnded ? 'blur(14px)' : 'none',
@@ -1063,7 +1063,7 @@ function SkipIcon({ back }) {
       <Box component="svg" viewBox="0 0 24 24" sx={{ width: 30, height: 30, transform: back ? 'none' : 'scaleX(-1)' }}>
         <path fill="currentColor" d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" />
       </Box>
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pt: '3px', fontSize: 9, fontWeight: 800 }}>10</Box>
+      <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'grid', placeItems: 'center', pt: '3px', fontSize: 9, fontWeight: 800 }}>10</Box>
     </Box>
   );
 }

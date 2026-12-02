@@ -200,7 +200,7 @@ function Hero({ items, saved, onSave }) {
           key={it.id}
           sx={{
             position: 'absolute',
-            inset: 0,
+            top: 0, right: 0, bottom: 0, left: 0,
             opacity: i === index ? 1 : 0,
             transition: 'opacity 1200ms ease',
           }}
@@ -241,7 +241,7 @@ function Hero({ items, saved, onSave }) {
           onCanPlay={() => setTimeout(() => setVideoReady(true), 1400)}
           sx={{
             position: 'absolute',
-            inset: 0,
+            top: 0, right: 0, bottom: 0, left: 0,
             width: 1,
             height: 1,
             objectFit: 'cover',
@@ -252,13 +252,13 @@ function Hero({ items, saved, onSave }) {
       )}
 
       {/* Сүүдэр, винетка, ширхэг */}
-      <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: `linear-gradient(to top, ${C.bg} 0%, rgba(11,10,9,0.85) 18%, rgba(11,10,9,0.2) 48%, rgba(11,10,9,0.55) 100%)` }} />
-      <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: { xs: 'none', md: 'block' }, background: 'linear-gradient(90deg, rgba(11,10,9,0.92) 0%, rgba(11,10,9,0.55) 38%, transparent 65%)' }} />
-      <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
+      <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none', background: `linear-gradient(to top, ${C.bg} 0%, rgba(11,10,9,0.85) 18%, rgba(11,10,9,0.2) 48%, rgba(11,10,9,0.55) 100%)` }} />
+      <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none', display: { xs: 'none', md: 'block' }, background: 'linear-gradient(90deg, rgba(11,10,9,0.92) 0%, rgba(11,10,9,0.55) 38%, transparent 65%)' }} />
+      <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
       <Box
         sx={{
           position: 'absolute',
-          inset: 0,
+          top: 0, right: 0, bottom: 0, left: 0,
           pointerEvents: 'none',
           opacity: 0.09,
           mixBlendMode: 'overlay',
@@ -271,7 +271,7 @@ function Hero({ items, saved, onSave }) {
       <Box
         sx={{
           position: 'absolute',
-          inset: 0,
+          top: 0, right: 0, bottom: 0, left: 0,
           maxWidth: 1360,
           mx: 'auto',
           px: { xs: 2.5, md: 4 },
@@ -604,9 +604,9 @@ function Spotlight({ series }) {
           bgcolor: C.surface,
         }}
       >
-        <Box component="img" src={series.backdrop} alt="" loading="lazy" sx={{ position: 'absolute', inset: 0, width: 1, height: 1, objectFit: 'cover' }} />
-        <Box sx={{ position: 'absolute', inset: 0, background: { xs: `linear-gradient(to top, ${C.bg} 10%, rgba(11,10,9,0.55) 60%, rgba(11,10,9,0.2))`, md: 'linear-gradient(90deg, rgba(11,10,9,0.95) 0%, rgba(11,10,9,0.6) 45%, transparent 80%)' } }} />
-        <Box sx={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 15% 85%, rgba(212,175,106,0.35), transparent 50%)' }} />
+        <Box component="img" src={series.backdrop} alt="" loading="lazy" sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: 1, height: 1, objectFit: 'cover' }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: { xs: `linear-gradient(to top, ${C.bg} 10%, rgba(11,10,9,0.55) 60%, rgba(11,10,9,0.2))`, md: 'linear-gradient(90deg, rgba(11,10,9,0.95) 0%, rgba(11,10,9,0.6) 45%, transparent 80%)' } }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'radial-gradient(circle at 15% 85%, rgba(212,175,106,0.35), transparent 50%)' }} />
 
         <Box sx={{ position: 'relative', p: { xs: 2.5, md: 6 }, maxWidth: 560, display: 'flex', gap: 3, alignItems: 'flex-end' }}>
           <Box

@@ -20,6 +20,7 @@ const toSec = (t) => {
 export function parseVtt(text) {
   const cues = [];
   String(text)
+    .replace(/^\uFEFF/, '') // зарим файлын эхэнд BOM байдаг
     .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/)
     .forEach((block) => {
@@ -47,10 +48,16 @@ export function useCues(url) {
       return undefined;
     }
     let alive = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.text() : ''))
-      .then((t) => alive && setCues(parseVtt(t)))
-      .catch(() => alive && setCues([]));
+    const load = (attempt) =>
+      fetch(url, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+        .then((t) => alive && setCues(parseVtt(t)))
+        .catch(() => {
+          if (!alive) return;
+          if (attempt < 2) setTimeout(() => alive && load(attempt + 1), 1500);
+          else setCues([]);
+        });
+    load(0);
     return () => {
       alive = false;
     };
@@ -107,7 +114,8 @@ export function SubtitleText({ text, style, pictureWidth }) {
         sx={{
           color: s.color,
           fontWeight: s.bold ? 800 : 500,
-          fontSize: pictureWidth ? `${((s.size * pictureWidth) / 390).toFixed(2)}px` : `${(s.size / 3.9).toFixed(2)}cqw`,
+          fontSize: pictureWidth ? `${((s.size * pictureWidth) / 390).toFixed(2)}px` : `${(s.size / 3.9).toFixed(2)}vw`,
+          ...(!pictureWidth && { '@supports (width: 1cqw)': { fontSize: `${(s.size / 3.9).toFixed(2)}cqw` } }),
           lineHeight: 1.35,
           whiteSpace: 'pre-line',
           ...bgSx,
@@ -375,7 +383,7 @@ function SmartTextBlur({ videoRef, mask, active, onFail }) {
       component="canvas"
       ref={canvasRef}
       aria-hidden
-      sx={{ position: 'absolute', inset: 0, width: 1, height: 1, filter: 'blur(0.6px)', opacity: active ? 1 : 0 }}
+      sx={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1, filter: 'blur(0.6px)', opacity: active ? 1 : 0 }}
     />
   );
 }
@@ -424,7 +432,10 @@ export function CoverMask({ style, box, visible = true, videoRef, guide = false 
           <Box
             sx={{
               position: 'absolute',
-              inset: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
               border: '2px dashed #facc15',
               borderRadius: '4px',
               boxShadow: '0 0 0 1px rgba(0,0,0,0.6)',
@@ -499,7 +510,7 @@ export function usePictureBox(frameRef, aspect, ready = true) {
 
   useEffect(() => {
     const el = frameRef.current;
-    if (!ready || !el || typeof ResizeObserver === 'undefined') return undefined;
+    if (!ready || !el) return undefined;
     const measure = () => {
       const fw = el.clientWidth;
       const fh = el.clientHeight;
@@ -511,6 +522,16 @@ export function usePictureBox(frameRef, aspect, ready = true) {
       setBox({ width: w, height: h, left: (fw - w) / 2, top: (fh - h) / 2, visibleWidth: fw });
     };
     measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      window.addEventListener('orientationchange', measure);
+      const t = setTimeout(measure, 500);
+      return () => {
+        clearTimeout(t);
+        window.removeEventListener('resize', measure);
+        window.removeEventListener('orientationchange', measure);
+      };
+    }
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();

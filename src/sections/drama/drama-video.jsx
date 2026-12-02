@@ -20,6 +20,18 @@ const labelOf = (level) => Math.min(level.width || level.height, level.height ||
  * onLevels([{ index, p }])   — боломжит чанарууд (hls.js үед л)
  * onLevelSwitched(p)          — автомат горимд одоо тоглож буй чанар
  */
+// Хятад хөтчүүд (QQ/WeChat-ийн X5, UC, Baidu, Quark) видеог өөрийн "native" тоглуулагчаар
+// дэлгэцийн хамгийн дээд давхаргад тоглуулдаг — хадмал, товчнууд харагдахгүй болно.
+// Эдгээр шинжүүд видеог хуудасны дотор (бусад элементийн доор) тоглуулахыг шаардана.
+const INLINE_ATTRS = {
+  'webkit-playsinline': 'true',
+  'x5-playsinline': 'true',
+  'x5-video-player-type': 'h5-page',
+  'x5-video-player-fullscreen': 'false',
+  'x5-video-orientation': 'portraint',
+  't7-video-player-type': 'inline',
+};
+
 export const KinoVideo = forwardRef(function KinoVideo({ src, quality = -1, onLevels, onLevelSwitched, ...other }, ref) {
   const hlsRef = useRef(null);
   const qualityRef = useRef(quality);
@@ -97,7 +109,7 @@ export const KinoVideo = forwardRef(function KinoVideo({ src, quality = -1, onLe
     if (hlsRef.current) applyQuality(hlsRef.current, quality);
   }, [quality]);
 
-  return <Box component="video" ref={ref} {...other} />;
+  return <Box component="video" ref={ref} {...INLINE_ATTRS} {...other} />;
 });
 
 function applyQuality(hls, p) {

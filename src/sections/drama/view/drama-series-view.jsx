@@ -47,7 +47,7 @@ export function DramaSeriesView({ id }) {
             alt=""
             sx={{
               position: 'absolute',
-              inset: 0,
+              top: 0, right: 0, bottom: 0, left: 0,
               width: 1,
               height: 1,
               objectFit: 'cover',
@@ -57,8 +57,8 @@ export function DramaSeriesView({ id }) {
             }}
           />
         </picture>
-        <Box sx={{ position: 'absolute', inset: 0, background: `linear-gradient(to top, ${C.bg} 0%, rgba(11,10,9,0.88) 22%, rgba(11,10,9,0.35) 60%, rgba(11,10,9,0.6) 100%)` }} />
-        <Box sx={{ position: 'absolute', inset: 0, display: { xs: 'none', md: 'block' }, background: 'linear-gradient(90deg, rgba(11,10,9,0.95) 0%, rgba(11,10,9,0.6) 40%, transparent 70%)' }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: `linear-gradient(to top, ${C.bg} 0%, rgba(11,10,9,0.88) 22%, rgba(11,10,9,0.35) 60%, rgba(11,10,9,0.6) 100%)` }} />
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: { xs: 'none', md: 'block' }, background: 'linear-gradient(90deg, rgba(11,10,9,0.95) 0%, rgba(11,10,9,0.6) 40%, transparent 70%)' }} />
 
         <Box
           sx={{
