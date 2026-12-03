@@ -252,8 +252,21 @@ function writeConcat(dir, cues, delay, from, total) {
 // ---------- Гол ----------
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (q, d = '') => (await rl.question(`${q}${d ? ` [${d}]` : ''}: `)).trim().replace(/^"|"$/g, '') || d;
+  // Мөрүүдийг дараалалд хадгална (хурдан бичсэн/буулгасан хариулт ч алдагдахгүй)
+  const rl = readline.createInterface({ input: process.stdin, terminal: false });
+  const lines = [];
+  const waiters = [];
+  let ended = false;
+  rl.on('line', (l) => (waiters.length ? waiters.shift()(l) : lines.push(l)));
+  rl.on('close', () => {
+    ended = true;
+    while (waiters.length) waiters.shift()('');
+  });
+  const ask = async (q, d = '') => {
+    process.stdout.write(`${q}${d ? ` [${d}]` : ''}: `);
+    const raw = lines.length ? lines.shift() : ended ? '' : await new Promise((r) => waiters.push(r));
+    return raw.trim().replace(/^"|"$/g, '') || d;
+  };
 
   console.log('\n444 Кино — хадмалтай видео бэлдэх\n');
   if (!args.video) args.video = await ask('Видео файл (энд чирж оруулаад Enter)');
