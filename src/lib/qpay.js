@@ -31,7 +31,9 @@ async function token() {
   // QPay-ийн шаардлага: токеныг нэг удаа авч, хугацаа (expires_in = unix timestamp)
   // дуусах хүртэл дахин ашиглана. Хугацаа дуусахаас 1 минутын өмнө шинэчилнэ.
   const exp = Number(body.expires_in) || 0;
-  const untilMs = exp > 1e9 ? exp * 1000 : Date.now() + (exp || 1800) * 1000;
+  let untilMs = exp > 1e9 ? exp * 1000 : Date.now() + (exp || 1800) * 1000;
+  // Хугацаа нь өнгөрсөн/буруу ирвэл 30 минут ашиглана (401 ирвэл call() дахин авна)
+  if (untilMs < Date.now() + 2 * 60 * 1000) untilMs = Date.now() + 30 * 60 * 1000;
   cached = { token: body.access_token, until: untilMs - 60 * 1000 };
   return cached.token;
 }
