@@ -28,8 +28,11 @@ async function token() {
     console.error('qpay token', res.status, body);
     throw new Error('QPay-тэй холбогдож чадсангүй');
   }
-  // Токен ~24 цаг хүчинтэй; аюулгүйн үүднээс 20 минут тутам шинэчилнэ
-  cached = { token: body.access_token, until: Date.now() + 20 * 60 * 1000 };
+  // QPay-ийн шаардлага: токеныг нэг удаа авч, хугацаа (expires_in = unix timestamp)
+  // дуусах хүртэл дахин ашиглана. Хугацаа дуусахаас 1 минутын өмнө шинэчилнэ.
+  const exp = Number(body.expires_in) || 0;
+  const untilMs = exp > 1e9 ? exp * 1000 : Date.now() + (exp || 1800) * 1000;
+  cached = { token: body.access_token, until: untilMs - 60 * 1000 };
   return cached.token;
 }
 
