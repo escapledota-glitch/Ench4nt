@@ -9,6 +9,7 @@ import Dialog from '@mui/material/Dialog';
 import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from './drama-ui';
+import { PromoTimer } from './drama-promo';
 import { useDramaAuth } from './drama-auth';
 import { QPayCheckout, useQPayEnabled } from './drama-qpay';
 import { PLANS, priceOf, isForSale, formatPrice } from './drama-data';
@@ -285,7 +286,7 @@ export function PaywallOffers({ series, backHere }) {
           component={RouterLink}
           href={`/drama/plans?plan=week&next=${backHere}`}
           hero
-          tag={off ? `🔥 ${off}% хямдрал` : '🔥 Хямдрал'}
+          tag={off ? `🔥 ${off}% хямдрал` : '⭐ Санал болгох'}
           tagBg="linear-gradient(90deg, #b91c1c, #e0475f)"
           icon="fire"
           tile="linear-gradient(135deg, #f3dca4, #b88a3e)"
@@ -296,11 +297,12 @@ export function PaywallOffers({ series, backHere }) {
           was={week.was}
         />
       )}
+      {week?.was && <PromoTimer sx={{ alignSelf: 'center', mt: -0.75 }} />}
       {month && (
         <OfferCard
           component={RouterLink}
           href={`/drama/plans?plan=month&next=${backHere}`}
-          tag="⭐ Хамгийн ашигтай"
+          tag="⭐ Бүтэн сар"
           tagBg={C.grad}
           icon="crown"
           tile="linear-gradient(135deg, #3a3024, #1f1a14)"

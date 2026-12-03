@@ -15,17 +15,41 @@ export const DEFAULT_PRICE = 5900;
 
 // Багцууд. id нь supabase/schema.sql доторх нэртэй таарах ёстой.
 // was = хямдралаас өмнөх үнэ (зурж харуулна)
+// 7 хоногийн хямдрал: энэ хугацаа хүртэл 7,900₮, дараа нь автоматаар 15,900₮ болно
+// (сайт ба төлбөрийн сервер хоёулаа энэ хугацааг шалгана). Сунгах бол огноог өөрчилнө.
+export const PROMO_ENDS = Date.parse('2026-12-04T23:00:00+08:00');
+export const promoActive = (now = Date.now()) => now < PROMO_ENDS;
+
+const WEEK_PRICE = 15900;
+const WEEK_PROMO = 7900;
+
 export const PLANS = [
-  { id: 'week', name: '7 хоног', price: 6900, was: 13000, period: '7 хоног', note: 'Хямдрал' },
-  { id: 'month', name: '1 сар', price: 25900, period: 'сар', note: 'Бүх цуврал хязгааргүй', popular: true },
-  { id: 'year', name: '1 жил', price: 79000, period: 'жил', note: 'Хамгийн хэмнэлттэй' },
+  {
+    id: 'week',
+    name: '7 хоног',
+    get price() {
+      return promoActive() ? WEEK_PROMO : WEEK_PRICE;
+    },
+    get was() {
+      return promoActive() ? WEEK_PRICE : undefined;
+    },
+    period: '7 хоног',
+    get note() {
+      return promoActive() ? 'Хямдрал' : 'Бүх цуврал хязгааргүй';
+    },
+    popular: true,
+  },
+  { id: 'month', name: '1 сар', price: 63900, period: 'сар', note: 'Бүх цуврал хязгааргүй' },
+  { id: 'year', name: '1 жил', price: 399000, period: 'жил', note: 'Хамгийн хэмнэлттэй — сард 33,250₮' },
 ];
 
 // Админы "сарын орлого" тооцоонд: багц бүрийн 1 сард ногдох үнэ
 export const MONTHLY_VALUE = {
-  week: (6900 * 30) / 7,
-  month: 25900,
-  year: 79000 / 12,
+  get week() {
+    return (PLANS[0].price * 30) / 7;
+  },
+  month: 63900,
+  year: 399000 / 12,
 };
 
 export const PLAN_BENEFITS = [

@@ -9,6 +9,7 @@ import Dialog from '@mui/material/Dialog';
 import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from '../drama-ui';
+import { PromoTimer } from '../drama-promo';
 import { QPayCheckout, useQPayEnabled } from '../drama-qpay';
 import { formatDate, useDramaAuth, translateError } from '../drama-auth';
 import { PLANS, planName, formatPrice, PLAN_BENEFITS, FREE_EPISODES } from '../drama-data';
@@ -159,6 +160,7 @@ export function DramaPlansView() {
                 <Box sx={{ fontSize: 13, color: C.muted }}>/ {p.period}</Box>
               </Box>
               <Box sx={{ mt: 0.3, fontSize: 13, color: p.popular ? C.accent2 : p.was ? '#fca5a5' : C.muted }}>{p.note}</Box>
+              {p.was && <PromoTimer sx={{ mt: 1 }} />}
               <Box component="ul" sx={{ display: { xs: 'none', md: 'grid' }, gap: 1, listStyle: 'none', p: 0, m: 0, mt: 2.5 }}>
                 {PLAN_BENEFITS.map((b) => (
                   <Box component="li" key={b} sx={{ display: 'flex', gap: 1, fontSize: 14, color: 'rgba(244,240,250,0.85)' }}>

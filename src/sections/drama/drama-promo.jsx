@@ -9,12 +9,54 @@ import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from './drama-ui';
 import { useDramaAuth } from './drama-auth';
-import { PLANS, formatPrice } from './drama-data';
+import { PLANS, PROMO_ENDS, formatPrice } from './drama-data';
 
 // ----------------------------------------------------------------------
 // Нүүр хуудсыг дундуур нь гүйлгэхэд гарч ирэх хямдралын цонх.
 // Өдөрт нэг удаа, багцгүй хүнд л харагдана.
 // ----------------------------------------------------------------------
+
+// Хямдрал дуусах хүртэлх цаг (жинхэнэ хугацаа — дуусахад үнэ автоматаар буцна)
+export function PromoTimer({ sx }) {
+  const [now, setNow] = useState(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      // Яг дуусах үед хуудсыг шинэчилж жинхэнэ үнийг харуулна
+      if (t >= PROMO_ENDS && t < PROMO_ENDS + 2000) window.location.reload();
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (now == null || now >= PROMO_ENDS) return null;
+  const left = Math.floor((PROMO_ENDS - now) / 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  const hms = `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
+  return (
+    <Box
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.6,
+        px: 1,
+        py: 0.35,
+        borderRadius: 1.5,
+        bgcolor: 'rgba(239,68,68,0.15)',
+        color: '#fca5a5',
+        fontSize: 12,
+        fontWeight: 700,
+        whiteSpace: 'nowrap',
+        ...sx,
+      }}
+    >
+      Хямдрал дуусахад
+      <Box component="span" sx={{ color: '#fff', fontWeight: 900, fontVariantNumeric: 'tabular-nums', letterSpacing: 0.5 }}>
+        {hms}
+      </Box>
+    </Box>
+  );
+}
 
 const SEEN_KEY = 'kino444-promo-seen';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -55,7 +97,7 @@ export function PromoPopup() {
     if (isSubscribed) setOpen(false);
   }, [isSubscribed]);
 
-  if (!open || !week || !month) return null;
+  if (!open || !week || !month || !week.was) return null;
 
   const off = week.was ? Math.round((1 - week.price / week.was) * 100) : 0;
 
@@ -118,6 +160,7 @@ export function PromoPopup() {
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, px: 1.2, py: 0.4, borderRadius: 5, bgcolor: '#ef4444', fontSize: 12, fontWeight: 900, letterSpacing: 0.5 }}>
             <Icon name="fire" size={14} /> ХЯМДРАЛ −{off}%
           </Box>
+          <PromoTimer sx={{ ml: 1, bgcolor: 'rgba(0,0,0,0.35)' }} />
           <Box sx={{ mt: 1.5, fontSize: 24, fontWeight: 900, lineHeight: 1.15, letterSpacing: -0.5 }}>
             Бүх цувралыг
             <br />
