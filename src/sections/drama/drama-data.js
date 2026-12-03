@@ -16,7 +16,7 @@ export const DEFAULT_PRICE = 5900;
 // Багцууд. id нь supabase/schema.sql доторх нэртэй таарах ёстой.
 // was = хямдралаас өмнөх үнэ (зурж харуулна)
 export const PLANS = [
-  { id: 'week', name: '7 хоног', price: 6900, was: 13000, period: '7 хоног', note: 'Хямдрал' },
+  { id: 'week', name: '7 хоног', price: 1000, was: 13000, period: '7 хоног', note: 'Хямдрал' },
   { id: 'month', name: '1 сар', price: 25900, period: 'сар', note: 'Бүх цуврал хязгааргүй', popular: true },
   { id: 'year', name: '1 жил', price: 79000, period: 'жил', note: 'Хамгийн хэмнэлттэй' },
 ];
