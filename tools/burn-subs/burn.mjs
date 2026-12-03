@@ -137,6 +137,19 @@ function probe(ffprobe, input) {
   return { W: s.width, H: s.height, fps, fpsStr: s.avg_frame_rate !== '0/0' ? s.avg_frame_rate : s.r_frame_rate, duration: Number(j.format?.duration) || 0, hasAudio: !!audioCodec, audioCodec, videoBitrate: vbr };
 }
 
+// Видео картын кодлогчийг шалгана (1 секундын туршилт) → 'nvenc' | 'qsv' | 'cpu'
+function pickEncoder(ffmpeg, forced) {
+  if (forced && ['nvenc', 'qsv', 'cpu'].includes(forced)) return forced;
+  for (const [name, codec] of [
+    ['nvenc', 'h264_nvenc'],
+    ['qsv', 'h264_qsv'],
+  ]) {
+    const r = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=0.5', '-c:v', codec, '-f', 'null', '-'], { encoding: 'utf8', timeout: 20000 });
+    if (r.status === 0) return name;
+  }
+  return 'cpu';
+}
+
 // ---------- Chrome (CDP) ----------
 async function startChrome(chromePath) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kino-chrome-'));
@@ -371,7 +384,8 @@ async function main() {
   const k = info.W / 390; // вэб: blur(0.6px) ~ дэлгэцийн px
   if (useMask) {
     filter =
-      `[${maskInput}:v]scale=${bw}:${bh}:flags=bilinear,gblur=sigma=${(0.6 * k).toFixed(2)}[m];` +
+      // бүдгэрүүлэлтийг жижиг зураг дээр хийнэ (адил үр дүн, хамаагүй хурдан)
+      `[${maskInput}:v]gblur=sigma=${Math.max(0.3, (0.6 * k * pw) / bw).toFixed(2)},scale=${bw}:${bh}:flags=bicubic[m];` +
       `[0:v][m]overlay=${bx}:${by}:format=auto:eof_action=pass[v1];` +
       `[v1][${subInput}:v]overlay=0:0:format=auto:eof_action=pass,format=yuv420p[v]`;
   } else {
@@ -386,9 +400,16 @@ async function main() {
   // Зураг: эх видеоноос томгүй байхаар — CRF 23 + эх бит хурдаар дээд хязгаар
   const crf = String(args.crf || 23);
   const cap = info.videoBitrate > 0 ? ['-maxrate', String(Math.round(info.videoBitrate)), '-bufsize', String(Math.round(info.videoBitrate * 2))] : [];
-  encArgs.push('-c:v', 'libx264', '-preset', 'slow', '-crf', crf, ...cap, '-profile:v', 'high', '-movflags', '+faststart', out);
+  // Хурд: видео карт (NVIDIA / Intel) байвал түүгээр — 3–10 дахин хурдан
+  const encoder = pickEncoder(ffmpeg, args.encoder);
+  const vEnc = {
+    nvenc: ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', crf, '-b:v', '0'],
+    qsv: ['-c:v', 'h264_qsv', '-preset', 'faster', '-global_quality', crf],
+    cpu: ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf],
+  }[encoder];
+  encArgs.push(...vEnc, ...cap, '-profile:v', 'high', '-movflags', '+faststart', out);
 
-  log('Видео үүсгэж байна… (урт киноны хувьд хэдэн минут болно)');
+  log(`Видео үүсгэж байна… (${encoder === 'nvenc' ? 'NVIDIA видео карт' : encoder === 'qsv' ? 'Intel видео карт' : 'процессор'}) — урт кинонд хэдэн минут болно`);
   const enc = spawn(ffmpeg, encArgs, { stdio: [useMask ? 'pipe' : 'ignore', 'inherit', 'inherit'] });
   const encDone = new Promise((resolve) => enc.on('close', resolve));
 
