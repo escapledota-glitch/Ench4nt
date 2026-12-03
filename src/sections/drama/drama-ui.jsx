@@ -450,7 +450,7 @@ export function HScroll({ children, gap }) {
 export function NotFoundState() {
   return (
     <Box sx={{ py: 12, px: 2, textAlign: 'center', color: C.muted }}>
-      <Box sx={{ fontSize: 72, fontWeight: 900, letterSpacing: -3, background: C.grad, WebkitBackgroundClip: 'text', color: 'transparent' }}>404</Box>
+      <Box sx={{ fontSize: 72, fontWeight: 900, letterSpacing: -3, color: C.gold, '@supports (-webkit-background-clip: text)': { background: C.grad, WebkitBackgroundClip: 'text', color: 'transparent' } }}>404</Box>
       <Box sx={{ mt: 1, fontSize: 18, color: C.text, fontWeight: 800 }}>Энэ цуврал олдсонгүй</Box>
       <Box sx={{ mt: 0.5, fontSize: 14 }}>Устгагдсан эсвэл холбоос буруу байж магадгүй.</Box>
       <Box

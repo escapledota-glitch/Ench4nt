@@ -60,10 +60,14 @@ export function KinoLogo({ height = 32, showKino = true, sx }) {
             fontSize: height * 0.42,
             fontWeight: 800,
             letterSpacing: `${height * 0.1}px`,
-            background: 'linear-gradient(90deg, #f3dca4, #d4af6a 55%, #b88a3e)',
-            WebkitBackgroundClip: 'text',
-            backgroundClip: 'text',
-            color: 'transparent',
+            // Хуучин хөтчид алтан өнгөтэй энгийн бичиг, дэмждэг бол градиент
+            color: '#e3c07a',
+            '@supports ((-webkit-background-clip: text) or (background-clip: text))': {
+              background: 'linear-gradient(90deg, #f3dca4, #d4af6a 55%, #b88a3e)',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              color: 'transparent',
+            },
             pl: `${height * 0.04}px`,
           }}
         >
