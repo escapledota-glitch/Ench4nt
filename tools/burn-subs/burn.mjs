@@ -123,8 +123,18 @@ function probe(ffprobe, input) {
     return b ? a / b : a;
   };
   const fps = fr(s.avg_frame_rate) || fr(s.r_frame_rate) || 30;
-  const audio = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=index', '-of', 'csv=p=0', input], { encoding: 'utf8' });
-  return { W: s.width, H: s.height, fps, fpsStr: s.avg_frame_rate !== '0/0' ? s.avg_frame_rate : s.r_frame_rate, duration: Number(j.format?.duration) || 0, hasAudio: !!audio.stdout.trim() };
+  const audio = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', input], { encoding: 'utf8' });
+  // Эх видеоны бит хурд (гаралтын хэмжээг эхтэй ойролцоо байлгахад)
+  const vb = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=bit_rate:format=bit_rate', '-of', 'json', input], { encoding: 'utf8' });
+  let vbr = 0;
+  try {
+    const b = JSON.parse(vb.stdout);
+    vbr = Number(b.streams?.[0]?.bit_rate) || Number(b.format?.bit_rate) * 0.9 || 0;
+  } catch {
+    /* */
+  }
+  const audioCodec = audio.stdout.trim().split(/\s+/)[0] || '';
+  return { W: s.width, H: s.height, fps, fpsStr: s.avg_frame_rate !== '0/0' ? s.avg_frame_rate : s.r_frame_rate, duration: Number(j.format?.duration) || 0, hasAudio: !!audioCodec, audioCodec, videoBitrate: vbr };
 }
 
 // ---------- Chrome (CDP) ----------
@@ -368,8 +378,15 @@ async function main() {
     filter = `[0:v][${subInput}:v]overlay=0:0:format=auto:eof_action=pass,format=yuv420p[v]`;
   }
   encArgs.push('-filter_complex', filter, '-map', '[v]');
-  if (info.hasAudio) encArgs.push('-map', '0:a:0', '-c:a', 'aac', '-b:a', '192k');
-  encArgs.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-movflags', '+faststart', out);
+  // Дуу: MP4-д тохирох бол шууд хуулна (чанар алдагдахгүй, хурдан)
+  if (info.hasAudio) {
+    const copyOk = ['aac', 'mp3', 'ac3', 'eac3', 'alac'].includes(info.audioCodec);
+    encArgs.push('-map', '0:a:0', ...(copyOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '160k']));
+  }
+  // Зураг: эх видеоноос томгүй байхаар — CRF 23 + эх бит хурдаар дээд хязгаар
+  const crf = String(args.crf || 23);
+  const cap = info.videoBitrate > 0 ? ['-maxrate', String(Math.round(info.videoBitrate)), '-bufsize', String(Math.round(info.videoBitrate * 2))] : [];
+  encArgs.push('-c:v', 'libx264', '-preset', 'slow', '-crf', crf, ...cap, '-profile:v', 'high', '-movflags', '+faststart', out);
 
   log('Видео үүсгэж байна… (урт киноны хувьд хэдэн минут болно)');
   const enc = spawn(ffmpeg, encArgs, { stdio: [useMask ? 'pipe' : 'ignore', 'inherit', 'inherit'] });
