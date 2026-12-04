@@ -9,8 +9,9 @@ import { useDramaAuth, translateError } from '../drama-auth';
 
 // ----------------------------------------------------------------------
 // Утасны дугаараар нэвтрэх
-//  • PIN-тэй дугаар → утасны дугаар + 4 оронтой PIN (SMS шаардлагагүй)
-//  • Анх удаа / PIN мартсан → Verify.MN (хэрэглэгч 144773 руу код илгээнэ) → шинэ PIN сонгоно
+//  • PIN-тэй дугаар → утасны дугаар + 4 оронтой PIN
+//  • Анх удаа → "Энэ таны дугаар мөн үү?" Тийм → 4 оронтой PIN сонгоно (SMS-гүй)
+//  • PIN мартсан → Verify.MN (хэрэглэгч 144773 руу код илгээнэ) → шинэ PIN сонгоно
 // ----------------------------------------------------------------------
 
 const call = async (payload) => {
@@ -37,7 +38,7 @@ const fmtPhone = (p) => `${p.slice(0, 4)} ${p.slice(4)}`;
 export function PhoneLogin({ onBack, onError }) {
   const { signInWithPhoneToken } = useDramaAuth();
 
-  // step: phone → pin | sms → setpin → confirm → done
+  // step: phone → pin | ask → setpin → confirm → done   (PIN мартсан: sms → setpin → confirm)
   const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,7 +81,7 @@ export function PhoneLogin({ onBack, onError }) {
     }
   };
 
-  // 1) Утасны дугаар → PIN-тэй бол PIN, үгүй бол SMS
+  // 1) Утасны дугаар → PIN-тэй бол PIN, үгүй бол дугаараа батлуулна
   const submitPhone = async (e) => {
     e?.preventDefault();
     onError('');
@@ -96,7 +97,8 @@ export function PhoneLogin({ onBack, onError }) {
         setPin('');
         setStep('pin');
       } else {
-        await startSms(false);
+        setSession(null);
+        setStep('ask');
       }
     } catch (err) {
       setBusy(false);
@@ -181,7 +183,10 @@ export function PhoneLogin({ onBack, onError }) {
     }
     setBusy(true);
     try {
-      const r = await call({ action: 'setPin', ticket: session.ticket, pin: value });
+      // SMS-ээр (PIN мартсан) бол тасалбартай, анх удаа бол шууд бүртгэнэ
+      const r = session
+        ? await call({ action: 'setPin', ticket: session.ticket, pin: value })
+        : await call({ action: 'register', phone: digits, pin: value });
       await finish(r.tokenHash);
     } catch (err) {
       setPin('');
@@ -267,8 +272,47 @@ export function PhoneLogin({ onBack, onError }) {
             {busy ? 'Түр хүлээнэ үү…' : 'Үргэлжлүүлэх'}
           </GoldButton>
           <Box sx={{ fontSize: 11.5, color: C.muted, textAlign: 'center', lineHeight: 1.5 }}>
-            Анх удаа бол нэг удаа SMS-ээр баталгаажуулж, 4 оронтой PIN код сонгоно. Дараа нь зөвхөн
-            дугаар + PIN.
+            Анх удаа бол 4 оронтой PIN код сонгоно. Дараа нь дугаар + PIN-ээр нэвтэрнэ.
+          </Box>
+        </Box>
+      )}
+
+      {step === 'ask' && (
+        <Box sx={{ textAlign: 'center' }}>
+          <Box sx={{ fontSize: 15, fontWeight: 700 }}>Энэ таны дугаар мөн үү?</Box>
+          <Box
+            sx={{
+              my: 2,
+              py: 1.75,
+              borderRadius: 3,
+              bgcolor: C.bg,
+              border: '1px solid rgba(212,175,106,0.35)',
+              fontSize: 28,
+              fontWeight: 900,
+              letterSpacing: 1.5,
+              color: C.gold,
+            }}
+          >
+            +976 {fmtPhone(digits)}
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25 }}>
+            <GoldButton
+              type="button"
+              onClick={restart}
+              sx={{ background: C.surface2, color: C.text, border: `1px solid ${C.line}` }}
+            >
+              Үгүй
+            </GoldButton>
+            <GoldButton
+              type="button"
+              onClick={() => {
+                setPin('');
+                setNewPin('');
+                setStep('setpin');
+              }}
+            >
+              Тийм
+            </GoldButton>
           </Box>
         </Box>
       )}
@@ -288,7 +332,7 @@ export function PhoneLogin({ onBack, onError }) {
           <PinInput value={pin} onChange={onPinChange} disabled={busy} key={step} />
           {step === 'setpin' && (
             <Box sx={{ mt: 1.5, fontSize: 11.5, color: C.muted }}>
-              Дараагийн удаа энэ кодоор SMS-гүйгээр нэвтэрнэ. Бусдад бүү хэлээрэй.
+              Дараагийн удаа дугаар + энэ кодоор нэвтэрнэ. Бусдад бүү хэлээрэй.
             </Box>
           )}
           {busy && <Box sx={{ mt: 1.5, fontSize: 13, color: C.muted }}>Түр хүлээнэ үү…</Box>}
@@ -397,7 +441,7 @@ export function PhoneLogin({ onBack, onError }) {
 
       {step !== 'done' && (
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2.5, mt: 0.5 }}>
-          {step !== 'phone' && <TextButton onClick={restart}>Дугаар солих</TextButton>}
+          {step !== 'phone' && step !== 'ask' && <TextButton onClick={restart}>Дугаар солих</TextButton>}
           <TextButton onClick={onBack} muted>
             ← Бусад аргаар
           </TextButton>

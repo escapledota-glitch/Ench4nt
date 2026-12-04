@@ -5,11 +5,12 @@ import { db, HttpError, errorResponse } from '../admin/_lib';
 
 // ----------------------------------------------------------------------
 // Утасны дугаараар нэвтрэх
-//  1) Анх: Verify.MN — хэрэглэгч өөрөө 144773 руу код илгээж баталгаажуулна,
-//     дараа нь 4 оронтой PIN сонгоно.
-//  2) Дараа нь: утасны дугаар + PIN (SMS шаардлагагүй).
+//  1) Анх: дугаараа оруулж "Таны дугаар мөн үү?" → Тийм → 4 оронтой PIN сонгоно (SMS-гүй).
+//  2) Дараа нь: утасны дугаар + PIN.
+//  3) PIN мартсан: Verify.MN — хэрэглэгч 144773 руу код илгээж баталгаажуулаад шинэ PIN сонгоно.
 //
 //   POST { action: 'lookup', phone }            → { hasPin }
+//   POST { action: 'register', phone, pin }     → шинэ дугаарт PIN тохируулаад нэвтрэх токен
 //   POST { action: 'start', phone }             → verify.mn сесс + гарын үсэгтэй "тасалбар"
 //   POST { action: 'check', ticket, resetPin }  → баталгаажсан бол: PIN хэрэгтэй эсэх эсвэл нэвтрэх токен
 //   POST { action: 'setPin', ticket, pin }      → PIN хадгалаад нэвтрэх токен
@@ -213,6 +214,21 @@ async function setPin(ticket, pin) {
   return { tokenHash: await loginToken(user) };
 }
 
+// Шинэ дугаар бүртгэх (SMS-гүй). PIN-тэй дугаарыг дахин бүртгэхгүй — PIN-ээ эсвэл SMS-ээр.
+async function register(phone, pin) {
+  const p = cleanPhone(phone);
+  const code = String(pin || '');
+  if (!/^d{4}$/.test(code)) throw new HttpError(400, 'PIN код 4 оронтой тоо байна.');
+  if (weakPin(code))
+    throw new HttpError(400, 'Хэт амархан PIN байна (1111, 1234 гэх мэт). Өөр код сонгоно уу.');
+  const existing = await findUser(p);
+  if (existing?.app_metadata?.pin_hash)
+    throw new HttpError(409, 'Энэ дугаар бүртгэлтэй байна. PIN кодоо оруулж нэвтэрнэ үү.');
+  const user = existing || (await findOrCreateUser(p));
+  await setAppMeta(user, { pin_hash: hashPin(code), pin_fails: 0, pin_locked_until: null });
+  return { tokenHash: await loginToken(user) };
+}
+
 async function lookup(phone) {
   const user = await findUser(cleanPhone(phone));
   return { hasPin: !!user?.app_metadata?.pin_hash };
@@ -259,6 +275,8 @@ export async function POST(request) {
     switch (body.action) {
       case 'lookup':
         return Response.json(await lookup(body.phone));
+      case 'register':
+        return Response.json(await register(body.phone, body.pin));
       case 'start':
         return Response.json(await start(request, body.phone));
       case 'check':
