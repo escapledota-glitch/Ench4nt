@@ -18,5 +18,16 @@ export const metadata = {
 };
 
 export default function Layout({ children }) {
-  return <DramaLayout>{children}</DramaLayout>;
+  return (
+    <>
+      {/* Интрог энэ удаад үзсэн бол зурахаас өмнө нууна */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{if(sessionStorage.getItem('kino444-intro')==='1'){var s=document.createElement('style');s.id='kino-splash-hide';s.textContent='#kino-splash{display:none!important}';document.head.appendChild(s)}}catch(e){}",
+        }}
+      />
+      <DramaLayout>{children}</DramaLayout>
+    </>
+  );
 }
