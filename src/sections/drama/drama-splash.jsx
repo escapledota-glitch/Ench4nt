@@ -3,72 +3,84 @@
 import { useState, useEffect } from 'react';
 
 // ----------------------------------------------------------------------
-// Сайт анх нээгдэхэд гарах интро (3–5 сек):
-//  • 2 талаас үүл нээгдэж зураг харагдана, зураг аажмаар ойртоно
-//  • Доор нь ачааллын зурвас — сайт бүрэн ачаалагдаж, 3 сек өнгөрмөгц алга болно (дээд тал нь 5 сек)
+// Сайт анх нээгдэхэд гарах интро (4–5 сек):
+//  • Зураг ачаалагдмагц (app/drama/layout.jsx доторх жижиг скрипт <html data-ks="go"> тавина)
+//    2 талаас үүл нээгдэж, зураг аажмаар ойртоно, доор нь ачааллын зурвас дүүрнэ
+//  • Тэр мөчөөс 4 сек (сайт ачаалагдсан бол) – 5 сек (дээд тал нь) дараа алга болно
 //  • Нэг удаа нээхэд (browser session) нэг л удаа. Дарвал алгасна.
-// Үүлний хөдөлгөөн бүхэлдээ CSS — JavaScript ачаалагдахаас өмнө ч ажиллана.
+// Хөдөлгөөн бүхэлдээ CSS (зөвхөн transform/opacity) — сул утсан дээр ч жигд.
 // ----------------------------------------------------------------------
 
 export const SPLASH_KEY = 'kino444-intro';
-const MIN_MS = 3000;
+const MIN_MS = 4000;
 const MAX_MS = 5000;
 
-// Үүлс (интро зурагнаас таслав): [зураг, left %, top %, өргөн vmax, толин эсэх]
+// Үүлс (интро зурагнаас таслав): [зураг, left %, top %, өргөн (нэгж), толин, эргэлт°]
 const PUFFS_L = [
-  ['puff-a', 30, -8, 70, 0, -8],
-  ['puff-b', 52, 18, 44, 1, 14],
-  ['puff-a', 40, 40, 60, 1, 172],
-  ['puff-b', 26, 62, 56, 0, -20],
-  ['puff-a', 50, 80, 66, 0, 6],
+  ['puff-a', 34, -6, 66, 0, -8],
+  ['puff-b', 44, 34, 50, 1, 14],
+  ['puff-a', 30, 66, 64, 1, 172],
 ];
 const PUFFS_R = [
-  ['puff-b', -16, -6, 48, 0, 10],
-  ['puff-a', -30, 14, 62, 1, 186],
-  ['puff-b', -4, 44, 42, 1, -16],
-  ['puff-a', -24, 60, 70, 0, 12],
-  ['puff-b', -10, 84, 50, 0, 168],
+  ['puff-b', -14, 2, 52, 0, 10],
+  ['puff-a', -28, 34, 64, 1, 186],
+  ['puff-b', -8, 72, 52, 0, -16],
 ];
 
+// Зураг: утсан дээр 155vw өргөн (голын "444 KINO" томоор), хэвтээ дэлгэцэнд бүтэн бүрхэнэ.
+// Төвлөрүүлэлт: absolute + сөрөг margin (aspect-ratio/flex шаардлагагүй — хуучин хөтөч дээр ч зөв)
 const CSS = `
 #kino-splash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:3000;background:#0b0a09;overflow:hidden;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  animation:ksFailsafe .6s ease 8s forwards}
-#kino-splash.ks-out{animation:ksOut .7s ease forwards}
-#kino-splash .ks-bg{position:absolute;top:-10%;left:-10%;width:120%;height:120%;object-fit:cover;filter:saturate(1.1);opacity:.9}
-#kino-splash .ks-art{position:relative;width:155vw;flex-shrink:0;aspect-ratio:1672/941;
-  animation:ksZoom 4.5s cubic-bezier(.2,.7,.2,1) both;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;animation:ksFailsafe .6s ease 9s forwards}
+#kino-splash.ks-out{animation:ksOut .6s ease forwards}
+#kino-splash img{max-width:none}
+#kino-splash .ks-bg{position:absolute;top:-10%;left:-10%;width:120%;height:120%;object-fit:cover;opacity:.85}
+#kino-splash .ks-art{position:absolute;left:50%;top:50%;width:155vw;height:87.2vw;margin-left:-77.5vw;margin-top:-43.6vw;
   -webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-@media (min-aspect-ratio: 6/5){#kino-splash .ks-art{width:max(100vw,177.7vh);-webkit-mask-image:none;mask-image:none}}
-#kino-splash .ks-art img{display:block;width:100%;height:100%}
-#kino-splash .ks-track{position:absolute;left:34%;width:32%;top:83.9%;height:max(4px,.8%);border-radius:9px;
+@media (min-aspect-ratio: 6/5){
+  #kino-splash .ks-art{width:100vw;height:56.3vw;margin-left:-50vw;margin-top:-28.15vw;-webkit-mask-image:none;mask-image:none}
+}
+@media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 16/9){
+  #kino-splash .ks-art{width:177.7vh;height:100vh;margin-left:-88.85vh;margin-top:-50vh}
+}
+#kino-splash .ks-zoom{position:absolute;top:0;left:0;width:100%;height:100%;transform:scale(1.12);will-change:transform}
+#kino-splash .ks-zoom img{display:block;width:100%;height:100%}
+#kino-splash .ks-dim{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;opacity:.45}
+#kino-splash .ks-track{position:absolute;left:34%;width:32%;top:83.9%;height:.8%;min-height:4px;border-radius:9px;
   background:rgba(12,9,8,.92);border:1px solid rgba(214,160,118,.45);box-shadow:0 0 0 3px rgba(12,9,8,.5);overflow:hidden}
-#kino-splash .ks-fill{height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#a8653f,#e9b98f 70%,#fff1de);
-  box-shadow:0 0 10px rgba(255,214,170,.8);animation:ksLoad 3s cubic-bezier(.3,.6,.4,1) .3s forwards;transition:width .35s ease}
-#kino-splash .ks-cloud{position:absolute;top:0;bottom:0;width:74%;will-change:transform,opacity}
-#kino-splash .ks-l{left:-4%;animation:ksLeft 2.2s cubic-bezier(.65,0,.25,1) .45s forwards}
-#kino-splash .ks-r{right:-4%;animation:ksRight 2.2s cubic-bezier(.65,0,.25,1) .45s forwards}
-#kino-splash .ks-fog{position:absolute;top:-4%;bottom:-4%;left:0;right:0;background:#241b17 url(/kino/fog-r.webp) center/cover no-repeat}
-#kino-splash .ks-l .ks-fog{transform:scaleX(-1);-webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent)}
-#kino-splash .ks-r .ks-fog{-webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent)}
+#kino-splash .ks-fill{height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#a8653f,#e9b98f 70%,#fff1de);
+  transform:scaleX(0);transform-origin:0 50%;transition:transform .3s ease}
+#kino-splash .ks-cloud{position:absolute;top:0;bottom:0;width:74%;will-change:transform}
+#kino-splash .ks-l{left:-4%}
+#kino-splash .ks-r{right:-4%}
+#kino-splash .ks-fog{position:absolute;top:-4%;bottom:-4%;left:0;right:0;background:#241b17 url(/kino/fog-r.webp) center/cover no-repeat;
+  -webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent)}
+#kino-splash .ks-l .ks-fog{transform:scaleX(-1)}
 #kino-splash .ks-puff{position:absolute;height:auto;pointer-events:none;width:calc(var(--w) * 1vmax)}
 @media (max-aspect-ratio: 1/1){#kino-splash .ks-puff{width:calc(var(--w) * 1.5vw)}}
-#kino-splash .ks-l .ks-puff{animation:ksDriftL 2.2s cubic-bezier(.65,0,.25,1) .45s forwards}
-#kino-splash .ks-r .ks-puff{animation:ksDriftR 2.2s cubic-bezier(.65,0,.25,1) .45s forwards}
-@keyframes ksDriftL{to{translate:-25% 0}}
-@keyframes ksDriftR{to{translate:25% 0}}
 #kino-splash .ks-skip{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font:600 12px/1 system-ui,sans-serif;
-  letter-spacing:2px;color:rgba(246,226,205,.55);text-transform:uppercase;opacity:0;animation:ksFade .6s ease 1.5s forwards}
-@keyframes ksLeft{to{transform:translateX(-105%);opacity:.0}}
-@keyframes ksRight{to{transform:translateX(105%);opacity:.0}}
-@keyframes ksZoom{from{transform:scale(1.14);filter:brightness(.55)}to{transform:scale(1);filter:brightness(1)}}
-@keyframes ksLoad{0%{width:0}60%{width:70%}100%{width:90%}}
+  letter-spacing:2px;color:rgba(246,226,205,.55);text-transform:uppercase;opacity:0}
+
+/* Зураг ачаалагдмагц эхэлнэ */
+html[data-ks=go] #kino-splash .ks-l{animation:ksLeft 2s cubic-bezier(.65,0,.25,1) .25s forwards}
+html[data-ks=go] #kino-splash .ks-r{animation:ksRight 2s cubic-bezier(.65,0,.25,1) .25s forwards}
+html[data-ks=go] #kino-splash .ks-zoom{animation:ksZoom 4.6s cubic-bezier(.2,.7,.2,1) forwards}
+html[data-ks=go] #kino-splash .ks-dim{animation:ksDim 2.2s ease .3s forwards}
+html[data-ks=go] #kino-splash .ks-fill{animation:ksLoad 4s cubic-bezier(.3,.6,.4,1) .2s forwards}
+html[data-ks=go] #kino-splash .ks-skip{animation:ksFade .6s ease 1.2s forwards}
+#kino-splash .ks-fill.ks-full{animation:none;transform:scaleX(1)}
+
+@keyframes ksLeft{70%{opacity:1}to{transform:translate3d(-135%,0,0);opacity:0}}
+@keyframes ksRight{70%{opacity:1}to{transform:translate3d(135%,0,0);opacity:0}}
+@keyframes ksZoom{to{transform:scale(1)}}
+@keyframes ksDim{to{opacity:0}}
+@keyframes ksLoad{0%{transform:scaleX(0)}60%{transform:scaleX(.72)}100%{transform:scaleX(.92)}}
 @keyframes ksFade{to{opacity:1}}
-@keyframes ksOut{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
+@keyframes ksOut{to{opacity:0;visibility:hidden}}
 @keyframes ksFailsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 @media (prefers-reduced-motion: reduce){
-  #kino-splash .ks-cloud{animation-duration:.01s;animation-delay:0s}
-  #kino-splash .ks-art{animation:none}
+  html[data-ks=go] #kino-splash .ks-l,html[data-ks=go] #kino-splash .ks-r{animation-duration:.01s;animation-delay:0s}
+  html[data-ks=go] #kino-splash .ks-zoom{animation:none;transform:none}
 }
 `;
 
@@ -82,7 +94,12 @@ function Clouds({ side, puffs }) {
           className="ks-puff"
           src={`/kino/${img}.webp`}
           alt=""
-          style={{ left: `${x}%`, top: `${y}%`, '--w': w, transform: `rotate(${rot}deg)${flip ? ' scaleX(-1)' : ''}` }}
+          style={{
+            left: `${x}%`,
+            top: `${y}%`,
+            '--w': w,
+            transform: `rotate(${rot}deg)${flip ? ' scaleX(-1)' : ''}`,
+          }}
         />
       ))}
     </div>
@@ -104,8 +121,6 @@ export function KinoSplash() {
       return undefined;
     }
 
-    // Хуудас нээгдсэн цагаас тооцно (JS ачаалагдах хүртэлх хугацааг оруулна)
-    const started = performance.timeOrigin ? Date.now() - performance.now() : Date.now();
     let done = false;
     let timer;
     const finish = () => {
@@ -116,47 +131,49 @@ export function KinoSplash() {
       } catch {
         // ignore
       }
-      const fill = document.querySelector('#kino-splash .ks-fill');
-      if (fill) {
-        fill.style.animation = 'none';
-        fill.style.width = '100%';
-      }
+      document.querySelector('#kino-splash .ks-fill')?.classList.add('ks-full');
       timer = setTimeout(() => {
         setState('out');
-        timer = setTimeout(() => setState('gone'), 700);
-      }, 350);
+        timer = setTimeout(() => setState('gone'), 600);
+      }, 300);
     };
-    const tryFinish = () => {
-      const elapsed = Date.now() - started;
-      if (elapsed >= MAX_MS || (elapsed >= MIN_MS && document.readyState === 'complete')) finish();
+    const tick = () => {
+      const go = window.__ksGo;
+      if (!go) return; // зураг хараахан гараагүй (2.5 сек дотор заавал гарна)
+      const t = Date.now() - go;
+      if (t >= MAX_MS || (t >= MIN_MS && document.readyState === 'complete')) finish();
     };
-    const poll = setInterval(tryFinish, 150);
-    const skip = () => finish();
+    const poll = setInterval(tick, 100);
     const el = document.getElementById('kino-splash');
-    el?.addEventListener('click', skip);
+    el?.addEventListener('click', finish);
     return () => {
       clearInterval(poll);
       clearTimeout(timer);
-      el?.removeEventListener('click', skip);
+      el?.removeEventListener('click', finish);
     };
   }, []);
 
-  // Нэг удаа харсан бол юу ч гаргахгүй
   useEffect(() => {
-    if (state === 'gone') document.getElementById('kino-splash-hide')?.remove();
+    if (state === 'gone') {
+      document.getElementById('kino-splash-hide')?.remove();
+      document.documentElement.removeAttribute('data-ks');
+    }
   }, [state]);
 
   if (state === 'gone') return null;
 
   return (
-    <div id="kino-splash" className={state === 'out' ? 'ks-out' : ''} role="presentation">
+    <div id="kino-splash" className={state === 'out' ? 'ks-out' : undefined} role="presentation">
       <style>{CSS}</style>
       <img className="ks-bg" src="/kino/splash-blur.jpg" alt="" aria-hidden="true" />
       <div className="ks-art">
-        <picture>
-          <source srcSet="/kino/splash.webp" type="image/webp" />
-          <img src="/kino/splash.jpg" alt="444 KINO" fetchPriority="high" decoding="async" />
-        </picture>
+        <div className="ks-zoom">
+          <picture>
+            <source srcSet="/kino/splash.webp" type="image/webp" />
+            <img src="/kino/splash.jpg" alt="444 KINO" fetchPriority="high" />
+          </picture>
+          <div className="ks-dim" />
+        </div>
         <div className="ks-track">
           <div className="ks-fill" />
         </div>

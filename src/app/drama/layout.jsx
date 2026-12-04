@@ -1,4 +1,5 @@
 import { DramaLayout } from 'src/sections/drama/drama-layout';
+import { SPLASH_GO_SCRIPT } from 'src/sections/drama/drama-splash-script';
 
 // ----------------------------------------------------------------------
 
@@ -20,6 +21,9 @@ export const metadata = {
 export default function Layout({ children }) {
   return (
     <>
+      {/* Интро зургийг хамгийн түрүүнд татна */}
+      <link rel="preload" as="image" href="/kino/splash.webp" type="image/webp" fetchPriority="high" />
+      <link rel="preload" as="image" href="/kino/fog-r.webp" type="image/webp" />
       {/* Интрог энэ удаад үзсэн бол зурахаас өмнө нууна */}
       <script
         dangerouslySetInnerHTML={{
@@ -28,6 +32,8 @@ export default function Layout({ children }) {
         }}
       />
       <DramaLayout>{children}</DramaLayout>
+      {/* Интро зураг ачаалагдмагц үүл нээгдэж эхэлнэ */}
+      <script dangerouslySetInnerHTML={{ __html: SPLASH_GO_SCRIPT }} />
     </>
   );
 }
