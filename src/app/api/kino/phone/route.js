@@ -218,7 +218,7 @@ async function setPin(ticket, pin) {
 async function register(phone, pin) {
   const p = cleanPhone(phone);
   const code = String(pin || '');
-  if (!/^d{4}$/.test(code)) throw new HttpError(400, 'PIN код 4 оронтой тоо байна.');
+  if (!/^\d{4}$/.test(code)) throw new HttpError(400, 'PIN код 4 оронтой тоо байна.');
   if (weakPin(code))
     throw new HttpError(400, 'Хэт амархан PIN байна (1111, 1234 гэх мэт). Өөр код сонгоно уу.');
   const existing = await findUser(p);
