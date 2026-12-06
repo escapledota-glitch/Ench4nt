@@ -31,7 +31,6 @@ export const C = {
 };
 
 // Кирилл үсэг дэмждэг фонт (global.css-д ачаалагдсан)
-export const MONO = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
 export const FONT = '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const PATHS = {
@@ -343,116 +342,76 @@ export function PosterCard({ series, progressEp, width }) {
 }
 
 // Топ 10 — постерын хажууд том дугаар
-// Топ 10 — 444-ийн "хальс": постерууд нэг хальсан тууз дээрх кадрууд, дээр доор нь перфорац,
-// эрэмбэ нь хальсны ирмэг дээрх код шиг ("444 ▸ №01"). Интроны хальсан хүрээтэй нэг хэв маяг.
-const HOLES = 'radial-gradient(4px 5px at 50% 50%, rgba(246,232,205,0.2) 92%, transparent 100%)';
-export function FilmStrip({ children }) {
-  return (
-    <Box
-      sx={{
-        mx: { xs: -2, md: 0 },
-        borderRadius: { xs: 0, md: 2 },
-        overflow: 'hidden',
-        boxShadow: '0 20px 50px -20px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(212,175,106,0.14)',
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          gap: '10px',
-          overflowX: 'auto',
-          scrollSnapType: 'x mandatory',
-          scrollPaddingLeft: 12,
-          px: 1.5,
-          pt: '26px',
-          pb: '46px',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-          // хальсны суурь + перфорац (гүйлгэхэд хамт хөдөлнө)
-          background: `${HOLES} 0 6px / 18px 14px repeat-x, ${HOLES} 0 calc(100% - 6px) / 18px 14px repeat-x,
-            linear-gradient(180deg, #17120d 0%, #0e0b08 18%, #0e0b08 82%, #17120d 100%)`,
-          backgroundAttachment: 'local, local, local',
-        }}
-      >
-        {children}
-        <Box sx={{ flexShrink: 0, width: 2 }} />
-      </Box>
-    </Box>
-  );
-}
-
+// Топ 10 — цэвэрхэн "каталог" загвар: постер, доор нь нарийн алтан дугаар + нэр, төрөл
 export function RankCard({ series, rank }) {
   const top = rank <= 3;
-  const no = String(rank).padStart(2, '0');
   return (
     <Box
       component={RouterLink}
       href={`/drama/${series.id}`}
       sx={{
-        position: 'relative',
         flexShrink: 0,
-        width: { xs: 'calc((100vw - 54px) / 2.3)', sm: 180, md: 200 },
+        width: { xs: 'calc((100% - 24px) / 2.3)', sm: 180, md: 200 },
         textDecoration: 'none',
         color: C.text,
         scrollSnapAlign: 'start',
-        '& .frame': { transition: 'transform 400ms cubic-bezier(.2,.8,.2,1), box-shadow 400ms ease' },
-        '@media (hover: hover)': { '&:hover .frame': { transform: 'translateY(-4px)', boxShadow: C.glow } },
+        '& .poster': { transition: 'transform 450ms cubic-bezier(.2,.8,.2,1), box-shadow 450ms ease' },
+        '@media (hover: hover)': { '&:hover .poster': { transform: 'translateY(-4px)', boxShadow: C.glow } },
       }}
     >
       <Box
-        className="frame"
+        className="poster"
         sx={{
           position: 'relative',
           aspectRatio: '3 / 4',
-          borderRadius: '4px',
+          borderRadius: 2.5,
           overflow: 'hidden',
           bgcolor: C.surface2,
-          boxShadow: top ? '0 0 0 1.5px rgba(227,192,122,0.85)' : '0 0 0 1px rgba(246,232,205,0.12)',
+          boxShadow: top
+            ? '0 0 0 1px rgba(227,192,122,0.55), 0 14px 34px -18px rgba(0,0,0,0.9)'
+            : '0 0 0 1px rgba(255,236,200,0.07), 0 14px 34px -18px rgba(0,0,0,0.9)',
         }}
       >
         <Box component="img" src={series.poster} alt={series.title} loading="lazy" sx={{ width: 1, height: 1, objectFit: 'cover', display: 'block' }} />
         <PriceTag series={series} />
-        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.88), transparent 50%)' }} />
-        {/* Кадрын тоолуур */}
+      </Box>
+      <Box sx={{ mt: 1.25, display: 'flex', alignItems: 'flex-start', gap: { xs: 0.9, md: 1.25 } }}>
         <Box
+          aria-label={`${rank}-р байр`}
           sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            px: 0.9,
-            pt: 0.5,
-            pb: 0.4,
-            borderBottomRightRadius: 8,
-            background: top ? C.grad : 'rgba(11,10,9,0.82)',
-            color: top ? C.ink : C.gold,
-            fontFamily: MONO,
-            fontWeight: 800,
-            fontSize: 15,
-            lineHeight: 1,
-            letterSpacing: 0.5,
+            flexShrink: 0,
+            minWidth: { xs: 24, md: 30 },
+            fontSize: { xs: 24, md: 30 },
+            fontWeight: 200,
+            lineHeight: 0.95,
+            letterSpacing: -1,
+            fontVariantNumeric: 'tabular-nums',
+            color: top ? C.gold : 'rgba(246,241,232,0.38)',
+            '@supports (-webkit-background-clip: text)': top
+              ? { background: C.grad, WebkitBackgroundClip: 'text', color: 'transparent' }
+              : {},
           }}
         >
-          {no}
+          {String(rank).padStart(2, '0')}
         </Box>
-        <Box sx={{ position: 'absolute', left: 8, right: 8, bottom: 8, fontSize: 13, fontWeight: 800, lineHeight: 1.25 }}>{series.title}</Box>
-      </Box>
-      {/* Хальсны ирмэгийн код */}
-      <Box
-        aria-hidden
-        sx={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: -24,
-          fontFamily: MONO,
-          fontSize: 9.5,
-          letterSpacing: 1.5,
-          color: top ? 'rgba(233,207,148,0.95)' : 'rgba(233,207,148,0.45)',
-          whiteSpace: 'nowrap',
-          userSelect: 'none',
-        }}
-      >
-        <span>{top ? '★ ' : ''}444 ▸ №{no}</span>
+        <Box sx={{ minWidth: 0, pl: { xs: 0.9, md: 1.25 }, borderLeft: `1px solid ${top ? 'rgba(212,175,106,0.45)' : C.line}` }}>
+          <Box
+            sx={{
+              fontSize: 13,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {series.title}
+          </Box>
+          <Box sx={{ mt: 0.3, fontSize: 11, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {[series.genres?.[0], series.rating ? `★ ${series.rating}` : null].filter(Boolean).join(' · ')}
+          </Box>
+        </Box>
       </Box>
     </Box>
   );
@@ -460,65 +419,36 @@ export function RankCard({ series, rank }) {
 
 // ----------------------------------------------------------------------
 
-// Гарчиг: хальсан кадрын тэмдэг + гарчиг + хугацааны шугам (зураастай) + "Бүгд"
-const TICKS =
-  'repeating-linear-gradient(90deg, rgba(212,175,106,0.38) 0 1px, transparent 1px 14px) 0 50% / 100% 7px no-repeat, linear-gradient(rgba(212,175,106,0.22), rgba(212,175,106,0.22)) 0 50% / 100% 1px no-repeat';
-
-function FrameMark() {
+// Гарчиг — энгийн, цэвэрхэн: гарчиг + тайлбар, баруун талд "Бүгд"
+export function SectionTitle({ title, href, subtitle }) {
   return (
-    <Box
-      component="span"
-      aria-hidden
-      sx={{
-        position: 'relative',
-        flexShrink: 0,
-        width: 13,
-        height: { xs: 18, md: 21 },
-        borderRadius: '3px',
-        border: `1.5px solid ${C.accent}`,
-        // перфорацын 2 нүх
-        background: `radial-gradient(1.6px 1.6px at 50% 22%, ${C.accent} 95%, transparent) , radial-gradient(1.6px 1.6px at 50% 78%, ${C.accent} 95%, transparent)`,
-      }}
-    />
-  );
-}
-
-export function SectionTitle({ title, href, icon, subtitle }) {
-  return (
-    <Box sx={{ mb: { xs: 1.75, md: 2.5 } }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-        <Box
-          component="h2"
-          sx={{ m: 0, fontSize: { xs: 20, md: 26 }, fontWeight: 900, letterSpacing: -0.5, display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, maxWidth: '75%' }}
-        >
-          <FrameMark />
-          {icon && <Icon name={icon} size={20} sx={{ color: C.accent2 }} />}
-          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {title}
-          </Box>
+    <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: { xs: 1.75, md: 2.5 } }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Box component="h2" sx={{ m: 0, fontSize: { xs: 19, md: 24 }, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.2 }}>
+          {title}
         </Box>
-        <Box aria-hidden sx={{ flex: 1, minWidth: 16, height: 8, background: TICKS }} />
-        {href && (
-          <Box
-            component={RouterLink}
-            href={href}
-            sx={{
-              flexShrink: 0,
-              color: C.muted,
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.3,
-              '&:hover': { color: C.text },
-            }}
-          >
-            Бүгд <Icon name="chevronRight" size={14} />
-          </Box>
-        )}
+        {subtitle && <Box sx={{ mt: 0.5, fontSize: 13, color: C.muted }}>{subtitle}</Box>}
       </Box>
-      {subtitle && <Box sx={{ mt: 0.4, ml: '21px', fontSize: 13, color: C.muted }}>{subtitle}</Box>}
+      {href && (
+        <Box
+          component={RouterLink}
+          href={href}
+          sx={{
+            flexShrink: 0,
+            color: C.accent2,
+            fontSize: 13,
+            fontWeight: 600,
+            textDecoration: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.3,
+            opacity: 0.85,
+            '&:hover': { opacity: 1 },
+          }}
+        >
+          Бүгд <Icon name="chevronRight" size={14} />
+        </Box>
+      )}
     </Box>
   );
 }
