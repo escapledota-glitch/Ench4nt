@@ -16,6 +16,23 @@ const isStaticExport = false;
 const nextConfig = {
   // Утаснаас (ижил Wi-Fi) хөгжүүлэлтийн серверт хандахыг зөвшөөрнө
   allowedDevOrigins: ['192.168.1.11', '192.168.1.*'],
+  // "X-Powered-By: Next.js" толгойг нуух
+  poweredByHeader: false,
+  // Хамгаалалтын толгойнууд: бусад сайт манай сайтыг iframe-д оруулж чадахгүй, гэх мэт
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+        ],
+      },
+    ];
+  },
   // Үндсэн хаяг шууд 444 Кино руу
   async redirects() {
     return [{ source: '/', destination: '/drama/', permanent: false }];
