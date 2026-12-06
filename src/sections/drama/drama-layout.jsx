@@ -12,6 +12,7 @@ import { KinoLogo } from 'src/components/kino-logo';
 import { DramaSync } from './drama-sync';
 import { C, FONT, Icon } from './drama-ui';
 import { KinoSplash } from './drama-splash';
+import { InAppBrowserHint } from './drama-inapp';
 import { CatalogProvider } from './drama-catalog';
 import { NotificationBell } from './drama-extras';
 import { useDramaAuth, DramaAuthProvider } from './drama-auth';
@@ -43,6 +44,7 @@ export function DramaLayout({ children }) {
         <KinoSplash />
         <DramaSync />
         <PushLinker />
+        <InAppBrowserHint />
         <Box
           sx={{
             minHeight: '100dvh',
