@@ -11,8 +11,8 @@ import { PromoPopup } from '../drama-promo';
 import { InstallCard } from '../drama-extras';
 import { useDramaStore } from '../use-drama-store';
 import { useCatalog, useStreamUrl } from '../drama-catalog';
-import { C, FONT, Icon, Badge, Reveal, HScroll, RankCard, cardWidth, PosterCard, SectionTitle } from '../drama-ui';
 import { GENRES, freeLabel, topSeries, newSeries, seriesByGenre, featuredSeries, getEpisodeVideo } from '../drama-data';
+import { C, FONT, Icon, Badge, Reveal, HScroll, RankCard, FilmStrip, cardWidth, PosterCard, SectionTitle } from '../drama-ui';
 
 // ----------------------------------------------------------------------
 
@@ -49,11 +49,11 @@ export function DramaHomeView() {
 
         <Row>
           <SectionTitle title="Топ 10" subtitle="Энэ долоо хоногт хамгийн их үзэгдсэн" icon="fire" />
-          <HScroll gap={{ xs: 1, md: 2 }}>
+          <FilmStrip>
             {topSeries(list).map((s, i) => (
               <RankCard key={s.id} series={s} rank={i + 1} />
             ))}
-          </HScroll>
+          </FilmStrip>
         </Row>
 
         <InstallCard compact />
