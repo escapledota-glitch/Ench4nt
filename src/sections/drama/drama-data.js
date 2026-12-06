@@ -15,7 +15,7 @@ export const DEFAULT_PRICE = 5900;
 
 // Багцууд. id нь supabase/schema.sql доторх нэртэй таарах ёстой.
 // was = хямдралаас өмнөх үнэ (зурж харуулна)
-// Сарын багцын хямдрал: 25,000₮ → 9,900₮
+// Сарын багцын хямдрал: 25,000₮ → 4,900₮
 //  • Бүх хүнд: PROMO_ENDS хүртэл (48 цаг)
 //  • Дараа нь: хэрэглэгч нэвтрэх бүрд өөрийн 24 цагийн хямдрал авна (Auth app_metadata.offer_until,
 //    /api/kino/offer тавина). Сайт ба төлбөрийн сервер хоёулаа ижил дүрмээр үнэ тооцно.
@@ -37,9 +37,9 @@ export const dealEnds = (until = personalUntil, now = Date.now()) => {
 };
 
 const MONTH_PRICE = 25000;
-const MONTH_DEAL = 9900;
-const WEEK_PRICE = 7900;
-const YEAR_PRICE = 99000;
+const MONTH_DEAL = 4900;
+const WEEK_PRICE = 2900;
+const YEAR_PRICE = 39900;
 
 export const PLANS = [
   { id: 'week', name: '7 хоног', price: WEEK_PRICE, period: '7 хоног', note: 'Туршиж үзэхэд' },
@@ -58,7 +58,7 @@ export const PLANS = [
     },
     popular: true,
   },
-  { id: 'year', name: '1 жил', price: YEAR_PRICE, period: 'жил', note: 'Хамгийн хэмнэлттэй — сард 8,250₮' },
+  { id: 'year', name: '1 жил', price: YEAR_PRICE, period: 'жил', note: 'Хамгийн хэмнэлттэй — сард 3,325₮' },
 ];
 
 // Сервер: тухайн хэрэглэгчид ногдох багцын үнэ (offerUntil = app_metadata.offer_until)
