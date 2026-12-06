@@ -9,28 +9,37 @@ import { RouterLink } from 'src/routes/components';
 
 import { C, Icon } from './drama-ui';
 import { useDramaAuth } from './drama-auth';
-import { PLANS, PROMO_ENDS, formatPrice } from './drama-data';
+import { PLANS, dealEnds, promoActive, formatPrice } from './drama-data';
 
 // ----------------------------------------------------------------------
 // Нүүр хуудсыг дундуур нь гүйлгэхэд гарч ирэх хямдралын цонх.
 // Өдөрт нэг удаа, багцгүй хүнд л харагдана.
 // ----------------------------------------------------------------------
 
-// Хямдрал дуусах хүртэлх цаг (жинхэнэ хугацаа — дуусахад үнэ автоматаар буцна)
+// Нэвтэрсний дараа хувийн хямдрал ирэхэд дахин зурна
+function useAuthTick() {
+  return useDramaAuth().offerUntil;
+}
+
+// Хямдрал дуусах хүртэлх цаг (нийтийн 48 цаг эсвэл хэрэглэгчийн 24 цаг; дуусахад үнэ автоматаар буцна)
 export function PromoTimer({ sx }) {
   const [now, setNow] = useState(null);
+  useAuthTick();
   useEffect(() => {
     setNow(Date.now());
+    let last = dealEnds();
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
       // Яг дуусах үед хуудсыг шинэчилж жинхэнэ үнийг харуулна
-      if (t >= PROMO_ENDS && t < PROMO_ENDS + 2000) window.location.reload();
+      if (last && t >= last && t < last + 2000) window.location.reload();
+      last = dealEnds() || last;
     }, 1000);
     return () => clearInterval(id);
   }, []);
-  if (now == null || now >= PROMO_ENDS) return null;
-  const left = Math.floor((PROMO_ENDS - now) / 1000);
+  const end = now == null ? 0 : dealEnds(undefined, now);
+  if (!end) return null;
+  const left = Math.floor((end - now) / 1000);
   const two = (n) => String(n).padStart(2, '0');
   const hms = `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
   return (
@@ -50,7 +59,7 @@ export function PromoTimer({ sx }) {
         ...sx,
       }}
     >
-      Хямдрал дуусахад
+      {promoActive(now) ? 'Хямдрал дуусахад' : 'Таны хямдрал дуусахад'}
       <Box component="span" sx={{ color: '#fff', fontWeight: 900, fontVariantNumeric: 'tabular-nums', letterSpacing: 0.5 }}>
         {hms}
       </Box>
@@ -97,9 +106,9 @@ export function PromoPopup() {
     if (isSubscribed) setOpen(false);
   }, [isSubscribed]);
 
-  if (!open || !week || !month || !week.was) return null;
+  if (!open || !week || !month || !month.was) return null;
 
-  const off = week.was ? Math.round((1 - week.price / week.was) * 100) : 0;
+  const off = month.was ? Math.round((1 - month.price / month.was) * 100) : 0;
 
   // body руу шууд гаргана — доод цэс болон бусад давхаргын дээр харагдана
   return createPortal(
@@ -170,10 +179,10 @@ export function PromoPopup() {
         </Box>
 
         <Box sx={{ px: 3, display: 'grid', gap: 1.25 }}>
-          {/* 7 хоног — хямдралтай */}
+          {/* 1 сар — хямдралтай */}
           <Box
             component={RouterLink}
-            href="/drama/plans?plan=week"
+            href="/drama/plans?plan=month"
             onClick={() => setOpen(false)}
             sx={{
               position: 'relative',
@@ -189,34 +198,34 @@ export function PromoPopup() {
             }}
           >
             <Box sx={{ flex: 1 }}>
-              <Box sx={{ fontWeight: 800, fontSize: 16 }}>{week.name}</Box>
+              <Box sx={{ fontWeight: 800, fontSize: 16 }}>{month.name}</Box>
               <Box sx={{ fontSize: 12, color: C.muted }}>Бүх цуврал, бүх анги</Box>
             </Box>
             <Box sx={{ textAlign: 'right' }}>
               <Box component="s" sx={{ fontSize: 13, color: C.muted, display: 'block' }}>
-                {formatPrice(week.was)}
+                {formatPrice(month.was)}
               </Box>
-              <Box sx={{ fontSize: 22, fontWeight: 900, color: C.gold, lineHeight: 1.1 }}>{formatPrice(week.price)}</Box>
+              <Box sx={{ fontSize: 22, fontWeight: 900, color: C.gold, lineHeight: 1.1 }}>{formatPrice(month.price)}</Box>
             </Box>
           </Box>
 
-          {/* 1 сар */}
+          {/* 7 хоног */}
           <Box
             component={RouterLink}
-            href="/drama/plans?plan=month"
+            href="/drama/plans?plan=week"
             onClick={() => setOpen(false)}
             sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, borderRadius: 3, textDecoration: 'none', color: C.text, bgcolor: C.surface2, border: `1px solid ${C.line}` }}
           >
             <Box sx={{ flex: 1 }}>
-              <Box sx={{ fontWeight: 800, fontSize: 16 }}>{month.name}</Box>
+              <Box sx={{ fontWeight: 800, fontSize: 16 }}>{week.name}</Box>
               <Box sx={{ fontSize: 12, color: C.muted }}>Бүх цуврал хязгааргүй</Box>
             </Box>
-            <Box sx={{ fontSize: 22, fontWeight: 900 }}>{formatPrice(month.price)}</Box>
+            <Box sx={{ fontSize: 22, fontWeight: 900 }}>{formatPrice(week.price)}</Box>
           </Box>
 
           <Box
             component={RouterLink}
-            href="/drama/plans?plan=week"
+            href="/drama/plans?plan=month"
             onClick={() => setOpen(false)}
             sx={{
               mt: 0.5,
@@ -234,7 +243,7 @@ export function PromoPopup() {
               boxShadow: '0 12px 30px -10px rgba(212,175,106,0.7)',
             }}
           >
-            <Icon name="crown" size={20} /> {formatPrice(week.price)}-өөр эхлэх
+            <Icon name="crown" size={20} /> {formatPrice(month.price)}-өөр эхлэх
           </Box>
           <Box
             component="button"

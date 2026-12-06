@@ -276,40 +276,40 @@ export function PaywallOffers({ series, backHere }) {
   const week = PLANS.find((p) => p.id === 'week');
   const month = PLANS.find((p) => p.id === 'month');
   const canBuy = isForSale(series) && !canWatch(series.id);
-  const off = week?.was ? Math.round((1 - week.price / week.was) * 100) : 0;
+  const off = month?.was ? Math.round((1 - month.price / month.was) * 100) : 0;
 
   return (
     <Box sx={{ width: 1, maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 1.75, mt: 0.5 }}>
       <Box sx={{ fontSize: 13, opacity: 0.7, textAlign: 'center', mb: 0.5 }}>Танд дараах багцуудыг санал болгож байна:</Box>
-      {week && (
+      {month && (
         <OfferCard
           component={RouterLink}
-          href={`/drama/plans?plan=week&next=${backHere}`}
+          href={`/drama/plans?plan=month&next=${backHere}`}
           hero
           tag={off ? `🔥 ${off}% хямдрал` : '⭐ Санал болгох'}
           tagBg="linear-gradient(90deg, #b91c1c, #e0475f)"
           icon="fire"
           tile="linear-gradient(135deg, #f3dca4, #b88a3e)"
-          title="7 хоногийн багц"
-          text="7 хоногийн турш бүх кино үнэгүй"
-          note={`Өдөрт ердөө ${perDay(week.price, 7)}`}
-          price={week.price}
-          was={week.was}
+          title="1 сарын багц"
+          text="Бүтэн сарын турш бүх кино үнэгүй"
+          note={`Өдөрт ердөө ${perDay(month.price, 30)}`}
+          price={month.price}
+          was={month.was}
         />
       )}
-      {week?.was && <PromoTimer sx={{ alignSelf: 'center', mt: -0.75 }} />}
-      {month && (
+      {month?.was && <PromoTimer sx={{ alignSelf: 'center', mt: -0.75 }} />}
+      {week && (
         <OfferCard
           component={RouterLink}
-          href={`/drama/plans?plan=month&next=${backHere}`}
-          tag="⭐ Бүтэн сар"
+          href={`/drama/plans?plan=week&next=${backHere}`}
+          tag="7 хоног"
           tagBg={C.grad}
           icon="crown"
           tile="linear-gradient(135deg, #3a3024, #1f1a14)"
-          title="1 сарын багц"
-          text="Бүтэн сарын турш бүх кино үнэгүй"
-          note={`Өдөрт ${perDay(month.price, 30)}`}
-          price={month.price}
+          title="7 хоногийн багц"
+          text="7 хоногийн турш бүх кино үнэгүй"
+          note={`Өдөрт ${perDay(week.price, 7)}`}
+          price={week.price}
         />
       )}
       {canBuy && (

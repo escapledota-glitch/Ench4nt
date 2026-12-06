@@ -1,6 +1,6 @@
 import { qpayEnabled, createInvoice } from 'src/lib/qpay';
 
-import { PLANS, DEFAULT_PRICE } from 'src/sections/drama/drama-data';
+import { PLANS, planPriceFor, DEFAULT_PRICE } from 'src/sections/drama/drama-data';
 
 import { settle } from './_settle';
 import { db, HttpError, errorResponse } from '../admin/_lib';
@@ -27,11 +27,13 @@ async function requireUser(request) {
   return data.user;
 }
 
-async function priceFor(kind, item) {
+async function priceFor(kind, item, user) {
   if (kind === 'plan') {
     const plan = PLANS.find((p) => p.id === item);
     if (!plan) throw new HttpError(400, 'Буруу багц');
-    return { amount: plan.price, description: `444 Кино — ${plan.name} багц` };
+    // Сарын хямдрал: нийтийн 48 цаг эсвэл хэрэглэгчийн хувийн 24 цаг (app_metadata.offer_until)
+    const amount = planPriceFor(plan.id, user?.app_metadata?.offer_until);
+    return { amount, description: `444 Кино — ${plan.name} багц` };
   }
   if (kind === 'movie') {
     const { data: s } = await db()
@@ -49,7 +51,7 @@ async function priceFor(kind, item) {
 
 async function create(request, user, kind, item) {
   if (!qpayEnabled()) throw new HttpError(503, 'Төлбөрийн систем одоогоор идэвхжээгүй байна.');
-  const { amount, description } = await priceFor(kind, item);
+  const { amount, description } = await priceFor(kind, item, user);
 
   const { data: row, error } = await db()
     .from('payments')

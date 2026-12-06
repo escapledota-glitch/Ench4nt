@@ -3,6 +3,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { useMemo, useState, useEffect, useContext, useCallback, createContext } from 'react';
 
+import { setPersonalOffer } from './drama-data';
+
 // ----------------------------------------------------------------------
 // 444 Кино — нэвтрэлт ба захиалга (Supabase)
 // Түлхүүрүүд: .env.local доторх NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -54,6 +56,30 @@ export function DramaAuthProvider({ children }) {
 
   // Худалдаж авсан киноны id-ууд
   const [owned, setOwned] = useState([]);
+
+  // Сарын багцын хувийн хямдрал (нэвтрэх бүрд 24 цаг) — дуусах мөч, ms
+  const [offerUntil, setOfferUntil] = useState(0);
+  const syncOffer = useCallback(async (session, start) => {
+    if (!session?.access_token) {
+      setPersonalOffer(0);
+      setOfferUntil(0);
+      return;
+    }
+    try {
+      const res = await fetch('/api/kino/offer/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ start }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPersonalOffer(body.until || 0);
+        setOfferUntil(body.until || 0);
+      }
+    } catch {
+      // сүлжээний алдаа — хямдралгүй үнэ харагдана
+    }
+  }, []);
 
   const loadSubscription = useCallback(async (u) => {
     if (!supabase || !u) {
@@ -108,6 +134,7 @@ export function DramaAuthProvider({ children }) {
       setUser(u);
       await loadSubscription(u);
       setLoading(false);
+      if (u) syncOffer(data.session, false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -116,10 +143,13 @@ export function DramaAuthProvider({ children }) {
       setUser((prev) => (event !== 'USER_UPDATED' && prev && u && prev.id === u.id ? prev : u));
       // Supabase-ийн callback дотор шууд await хийхгүй
       setTimeout(() => loadSubscription(u), 0);
+      // Нэвтэрмэгц 24 цагийн хувийн хямдрал (хүчинтэй нь байвал түүнийгээ)
+      if (event === 'SIGNED_IN') setTimeout(() => syncOffer(session, true), 0);
+      if (event === 'SIGNED_OUT') setTimeout(() => syncOffer(null, false), 0);
     });
 
     return () => listener.subscription.unsubscribe();
-  }, [loadSubscription]);
+  }, [loadSubscription, syncOffer]);
 
   const signIn = useCallback(async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -186,6 +216,7 @@ export function DramaAuthProvider({ children }) {
       displayName: user?.user_metadata?.full_name || contactOf(user) || user?.email?.split('@')[0] || '',
       subscription,
       isSubscribed,
+      offerUntil,
       owned,
       // Энэ киног үзэх эрхтэй эсэх: багцтай эсвэл худалдаж авсан
       owns: (seriesId) => owned.includes(seriesId),
@@ -201,7 +232,7 @@ export function DramaAuthProvider({ children }) {
       signOut,
       startTestSubscription,
     };
-  }, [loading, user, subscription, owned, buySeries, refreshAccess, signIn, signUp, signInWithProvider, signInWithPhoneToken, resetPassword, updatePassword, signOut, startTestSubscription]);
+  }, [loading, user, subscription, offerUntil, owned, buySeries, refreshAccess, signIn, signUp, signInWithProvider, signInWithPhoneToken, resetPassword, updatePassword, signOut, startTestSubscription]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

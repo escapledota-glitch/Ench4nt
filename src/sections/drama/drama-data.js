@@ -15,41 +15,65 @@ export const DEFAULT_PRICE = 5900;
 
 // Багцууд. id нь supabase/schema.sql доторх нэртэй таарах ёстой.
 // was = хямдралаас өмнөх үнэ (зурж харуулна)
-// 7 хоногийн хямдрал: энэ хугацаа хүртэл 7,900₮, дараа нь автоматаар 15,900₮ болно
-// (сайт ба төлбөрийн сервер хоёулаа энэ хугацааг шалгана). Сунгах бол огноог өөрчилнө.
-export const PROMO_ENDS = Date.parse('2026-12-04T23:00:00+08:00');
+// Сарын багцын хямдрал: 25,000₮ → 9,900₮
+//  • Бүх хүнд: PROMO_ENDS хүртэл (48 цаг)
+//  • Дараа нь: хэрэглэгч нэвтрэх бүрд өөрийн 24 цагийн хямдрал авна (Auth app_metadata.offer_until,
+//    /api/kino/offer тавина). Сайт ба төлбөрийн сервер хоёулаа ижил дүрмээр үнэ тооцно.
+export const PROMO_ENDS = Date.parse('2026-12-08T19:30:00+08:00');
+export const OFFER_HOURS = 24;
 export const promoActive = (now = Date.now()) => now < PROMO_ENDS;
 
-const WEEK_PRICE = 15900;
-const WEEK_PROMO = 7900;
+// Нэвтэрсэн хэрэглэгчийн хувийн хямдрал дуусах мөч (зөвхөн хөтөч дээр; drama-auth тавина)
+let personalUntil = 0;
+export const setPersonalOffer = (until) => {
+  personalUntil = Number(until) || 0;
+};
+
+// Хямдрал дуусах мөч, хямдралгүй бол 0. Сервер дээр хэрэглэгчийн offer_until-г дамжуулна.
+export const dealEnds = (until = personalUntil, now = Date.now()) => {
+  if (now < PROMO_ENDS) return PROMO_ENDS;
+  const u = Number(until) || 0;
+  return u > now ? u : 0;
+};
+
+const MONTH_PRICE = 25000;
+const MONTH_DEAL = 9900;
+const WEEK_PRICE = 7900;
+const YEAR_PRICE = 99000;
 
 export const PLANS = [
+  { id: 'week', name: '7 хоног', price: WEEK_PRICE, period: '7 хоног', note: 'Туршиж үзэхэд' },
   {
-    id: 'week',
-    name: '7 хоног',
+    id: 'month',
+    name: '1 сар',
     get price() {
-      return promoActive() ? WEEK_PROMO : WEEK_PRICE;
+      return dealEnds() ? MONTH_DEAL : MONTH_PRICE;
     },
     get was() {
-      return promoActive() ? WEEK_PRICE : undefined;
+      return dealEnds() ? MONTH_PRICE : undefined;
     },
-    period: '7 хоног',
+    period: 'сар',
     get note() {
-      return promoActive() ? 'Хямдрал' : 'Бүх цуврал хязгааргүй';
+      return dealEnds() ? 'Хямдрал' : 'Бүх цуврал хязгааргүй';
     },
     popular: true,
   },
-  { id: 'month', name: '1 сар', price: 63900, period: 'сар', note: 'Бүх цуврал хязгааргүй' },
-  { id: 'year', name: '1 жил', price: 399000, period: 'жил', note: 'Хамгийн хэмнэлттэй — сард 33,250₮' },
+  { id: 'year', name: '1 жил', price: YEAR_PRICE, period: 'жил', note: 'Хамгийн хэмнэлттэй — сард 8,250₮' },
 ];
 
-// Админы "сарын орлого" тооцоонд: багц бүрийн 1 сард ногдох үнэ
+// Сервер: тухайн хэрэглэгчид ногдох багцын үнэ (offerUntil = app_metadata.offer_until)
+export function planPriceFor(id, offerUntil) {
+  if (id === 'month') return dealEnds(offerUntil) ? MONTH_DEAL : MONTH_PRICE;
+  if (id === 'week') return WEEK_PRICE;
+  if (id === 'year') return YEAR_PRICE;
+  return null;
+}
+
+// Админы "сарын орлого" тооцоонд: багц бүрийн 1 сард ногдох үнэ (ойролцоо)
 export const MONTHLY_VALUE = {
-  get week() {
-    return (PLANS[0].price * 30) / 7;
-  },
-  month: 63900,
-  year: 399000 / 12,
+  week: (WEEK_PRICE * 30) / 7,
+  month: MONTH_DEAL,
+  year: YEAR_PRICE / 12,
 };
 
 export const PLAN_BENEFITS = [
