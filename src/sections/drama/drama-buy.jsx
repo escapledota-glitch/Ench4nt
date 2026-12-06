@@ -310,6 +310,7 @@ export function PaywallOffers({ series, backHere }) {
           text="7 хоногийн турш бүх кино үнэгүй"
           note={`Өдөрт ${perDay(week.price, 7)}`}
           price={week.price}
+          was={week.was}
         />
       )}
       {canBuy && (
