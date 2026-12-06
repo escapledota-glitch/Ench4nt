@@ -59,6 +59,9 @@ export function KinoSeriesEditView({ id }) {
   const [form, setForm] = useState(isNew ? EMPTY : null);
   const [idTouched, setIdTouched] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  // Шинэ кино: видео холбоосуудыг үүсгэхтэй зэрэг оруулна
+  const [newVideos, setNewVideos] = useState({ mode: 'list', list: '', url: '', rows: [] });
+  const newLinks = isNew ? linksFromNew(newVideos) : [];
 
   useEffect(() => {
     if (isNew) return;
@@ -93,7 +96,8 @@ export function KinoSeriesEditView({ id }) {
     e.preventDefault();
     if (!form.title.trim()) return toast.error('Нэр оруулна уу');
     if (!/^[a-z0-9-]+$/.test(form.id)) return toast.error('Холбоосны нэр зөвхөн латин жижиг үсэг, тоо, зураас байна');
-    if (!form.poster) return toast.error('Постер зураг оруулна уу');
+    if (!form.poster && form.published) return toast.error('Сайт дээр харуулахын тулд постер зураг оруулна уу');
+    if (newLinks.some((l) => isEmbedLink(l))) return toast.error('Embed холбоос байна — Bunny-гийн HLS Playlist URL (.m3u8) хуулна уу');
 
     setSaving(true);
     try {
@@ -107,15 +111,21 @@ export function KinoSeriesEditView({ id }) {
         badge: form.badge || null,
         rating: Number(form.rating) || 0,
         views: String(form.views || '0'),
-        episodes: Math.max(1, Number(form.episodes) || 1),
-        free_episodes: Math.max(0, Number(form.free_episodes) || 0),
+        episodes: Math.max(1, newLinks.length || Number(form.episodes) || 1),
+        free_episodes: Math.min(
+          Math.max(1, newLinks.length || Number(form.episodes) || 1),
+          Math.max(0, Number(form.free_episodes) || 0)
+        ),
         free_minutes: Math.max(0, Math.round(Number(form.free_minutes) || 0)),
         price: Math.max(0, Math.round(Number(form.price) || 0)),
         published: !!form.published,
         sort: Number(form.sort) || 0,
       };
       await saveSeries(row, isNew ? null : id);
-      toast.success('Хадгаллаа');
+      if (isNew && newLinks.length) {
+        await saveEpisodes(row.id, Object.fromEntries(newLinks.map((u, i) => [i + 1, u])));
+      }
+      toast.success(isNew && newLinks.length ? `Үүсгэлээ — ${newLinks.length} анги видеотой` : 'Хадгаллаа');
       if (isNew || row.id !== id) router.replace(`/dashboard/kino/series/${row.id}`);
     } catch (err) {
       toast.error(errorText(err));
@@ -186,8 +196,28 @@ export function KinoSeriesEditView({ id }) {
               )}
             </Box>
 
+            {isNew && (
+              <NewVideosField
+                value={newVideos}
+                onChange={(v) => {
+                  setNewVideos(v);
+                  const n = linksFromNew(v).length;
+                  // Ангийн тоог холбоосны тоогоор автоматаар; 1 видеотой кино бол бүтэн үнэгүй болгохгүй
+                  if (n) setForm((f) => ({ ...f, episodes: n, free_episodes: Math.min(Number(f.free_episodes) || 0, Math.max(0, n - 1)) }));
+                }}
+              />
+            )}
+
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' } }}>
-              <TextField label="Нийт анги" type="number" value={form.episodes} onChange={set('episodes')} slotProps={{ htmlInput: { min: 1 } }} />
+              <TextField
+                label="Нийт анги"
+                type="number"
+                value={form.episodes}
+                onChange={set('episodes')}
+                disabled={newLinks.length > 0}
+                helperText={newLinks.length > 0 ? 'Холбоосоор тооцлоо' : undefined}
+                slotProps={{ htmlInput: { min: 1 } }}
+              />
               <TextField label="Үнэлгээ" type="number" value={form.rating} onChange={set('rating')} slotProps={{ htmlInput: { min: 0, max: 5, step: 0.1 } }} />
               <TextField label="Үзэлт" value={form.views} onChange={set('views')} placeholder="2.4 сая" />
             </Box>
@@ -581,6 +611,69 @@ function EpisodesCard({ seriesId, total, free, onSplit }) {
         </DialogActions>
       </Dialog>
     </Card>
+  );
+}
+
+// Шинэ кино үүсгэх үед: видео холбоосууд (анги бүр тусдаа, эсвэл нэг видеог хуваах)
+function linksFromNew(v) {
+  if (v.mode === 'split') {
+    const base = v.url.trim().replace(/#.*$/, '');
+    if (!base) return [];
+    if (!v.rows.length) return [base];
+    return v.rows.map((r) => withPart(base, parseClock(r.start) || 0, r.end ? parseClock(r.end) : 0));
+  }
+  return v.list
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+function NewVideosField({ value, onChange }) {
+  const links = linksFromNew(value);
+  const set = (patch) => onChange({ ...value, ...patch });
+  const embed = links.some((l) => isEmbedLink(l));
+
+  return (
+    <Box sx={{ p: 2, borderRadius: 1.5, border: '1px solid', borderColor: 'divider' }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1.5 }}>
+        <Typography variant="subtitle2">🎬 Видео (Bunny .m3u8 холбоос)</Typography>
+        <TextField select size="small" value={value.mode} onChange={(e) => set({ mode: e.target.value })} sx={{ minWidth: 230 }}>
+          <MenuItem value="list">Анги бүр тусдаа холбоос</MenuItem>
+          <MenuItem value="split">Нэг видеог анги болгож хуваах</MenuItem>
+        </TextField>
+      </Stack>
+
+      {value.mode === 'list' ? (
+        <TextField
+          value={value.list}
+          onChange={(e) => set({ list: e.target.value })}
+          multiline
+          minRows={3}
+          fullWidth
+          placeholder={'Мөр бүрт нэг анги:\nhttps://vz-xxxx.b-cdn.net/…/playlist.m3u8\nhttps://vz-xxxx.b-cdn.net/…/playlist.m3u8'}
+        />
+      ) : (
+        <Stack spacing={1.5}>
+          <TextField
+            size="small"
+            label="Бүтэн видеоны холбоос"
+            value={value.url}
+            onChange={(e) => set({ url: e.target.value, rows: [] })}
+            placeholder="https://vz-xxxx.b-cdn.net/<video-id>/playlist.m3u8"
+            fullWidth
+          />
+          {value.url.trim() && <AutoSplit url={value.url.trim()} onRows={(rows) => set({ rows })} />}
+        </Stack>
+      )}
+
+      <Typography variant="caption" sx={{ display: 'block', mt: 1, color: embed ? 'error.main' : 'text.secondary' }}>
+        {embed
+          ? 'Embed холбоос байна — Bunny → видео → HLS Playlist URL (.m3u8)-ийг хуулна уу.'
+          : links.length
+            ? `✓ ${links.length} анги үүснэ${value.mode === 'split' && value.rows.length ? ` (${value.rows.map((r) => `${r.start}–${r.end || 'төгсгөл'}`).slice(0, 3).join(', ')}${value.rows.length > 3 ? ', …' : ''})` : ''}`
+            : 'Заавал биш — дараа нь ч нэмж болно.'}
+      </Typography>
+    </Box>
   );
 }
 
