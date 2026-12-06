@@ -628,6 +628,144 @@ function rowsFromVideos(videos) {
   };
 }
 
+// Видеоны нийт урт (секунд): .m3u8 бол плейлистийн EXTINF-үүдийг нэмнэ, бусад нь <video>-оос
+async function videoDuration(url) {
+  if (/\.m3u8(\?|$)/i.test(url)) {
+    const get = async (u) => {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.text();
+    };
+    let text = await get(url);
+    const lines = text.split(/\r?\n/).map((l) => l.trim());
+    const variant = lines.find((l, i) => l && !l.startsWith('#') && lines[i - 1]?.startsWith('#EXT-X-STREAM-INF'));
+    if (variant) text = await get(new URL(variant, url).href);
+    const totalSec = [...text.matchAll(/#EXTINF:([\d.]+)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+    if (!totalSec) throw new Error('empty');
+    return totalSec;
+  }
+  return new Promise((resolve, reject) => {
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    v.onloadedmetadata = () => (Number.isFinite(v.duration) ? resolve(v.duration) : reject(new Error('dur')));
+    v.onerror = () => reject(new Error('load'));
+    v.src = url;
+  });
+}
+
+// Тэнцүү хуваах: count = ангийн тоо, эсвэл minutes = анги бүрийн урт (сүүлийн богино үлдэгдлийг өмнөхтэй нь нийлүүлнэ)
+function equalParts(totalSec, { count, minutes }) {
+  let n = Math.round(Number(count) || 0);
+  if (minutes) {
+    const len = Number(minutes) * 60;
+    n = Math.floor(totalSec / len);
+    if (totalSec - n * len > len * 0.35 || n === 0) n += 1;
+    const rows = [];
+    for (let i = 0; i < n; i += 1) {
+      const start = Math.round(i * len);
+      const end = i === n - 1 ? '' : formatClock(Math.round((i + 1) * len));
+      rows.push({ own: '', start: formatClock(start), end });
+    }
+    return rows;
+  }
+  n = Math.max(1, Math.min(200, n));
+  const len = totalSec / n;
+  return Array.from({ length: n }, (_, i) => ({
+    own: '',
+    start: formatClock(Math.round(i * len)),
+    end: i === n - 1 ? '' : formatClock(Math.round((i + 1) * len)),
+  }));
+}
+
+function AutoSplit({ url, onRows }) {
+  const [length, setLength] = useState('');
+  const [mode, setMode] = useState('count');
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+
+  const detect = async (u = url) => {
+    if (!u || isEmbedLink(u)) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const sec = await videoDuration(u);
+      setLength(formatClock(Math.round(sec)));
+    } catch {
+      setNote('Уртыг автоматаар олж чадсангүй — гараар бичнэ үү (жишээ нь 1:05:30)');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Бүтэн видеоны холбоос оруулмагц уртыг нь олно
+  useEffect(() => {
+    if (!url || isEmbedLink(url)) return undefined;
+    const t = setTimeout(() => detect(url), 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
+
+  const totalSec = parseClock(length);
+  const ready = Number.isFinite(totalSec) && totalSec > 0 && Number(value) > 0;
+  const preview = ready
+    ? (() => {
+        const rows = equalParts(totalSec, mode === 'count' ? { count: value } : { minutes: value });
+        return `→ ${rows.length} анги, тус бүр ~${formatClock(Math.round(totalSec / rows.length))}`;
+      })()
+    : '';
+
+  return (
+    <Box sx={{ p: 1.5, borderRadius: 1.5, border: '1px dashed', borderColor: 'primary.main', bgcolor: 'background.neutral' }}>
+      <Typography variant="subtitle2" sx={{ mb: 1.25 }}>
+        ⚡ Автоматаар тэнцүү хуваах
+      </Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <TextField
+          label="Видеоны урт"
+          size="small"
+          value={length}
+          onChange={(e) => setLength(e.target.value)}
+          placeholder="1:05:30"
+          helperText={note || (busy ? 'Урт хэмжиж байна…' : ' ')}
+          error={!!note}
+          sx={{ flex: 1 }}
+        />
+        <Button variant="outlined" color="inherit" onClick={() => detect()} disabled={!url || busy} sx={{ height: 40, whiteSpace: 'nowrap' }}>
+          Урт олох
+        </Button>
+      </Stack>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <TextField select size="small" value={mode} onChange={(e) => setMode(e.target.value)} sx={{ width: 150 }}>
+          <MenuItem value="count">Ангийн тоогоор</MenuItem>
+          <MenuItem value="minutes">Минутаар</MenuItem>
+        </TextField>
+        <TextField
+          size="small"
+          type="number"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={mode === 'count' ? 'жишээ: 20' : 'жишээ: 3'}
+          slotProps={{ input: { endAdornment: <InputAdornment position="end">{mode === 'count' ? 'анги' : 'мин'}</InputAdornment> } }}
+          sx={{ flex: 1 }}
+        />
+        <Button
+          variant="contained"
+          disabled={!ready}
+          onClick={() => onRows(equalParts(totalSec, mode === 'count' ? { count: value } : { minutes: value }))}
+          startIcon={<Iconify icon="solar:scissors-bold" />}
+        >
+          Хуваах
+        </Button>
+      </Stack>
+      <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: 'text.secondary' }}>
+        {preview || 'Доорх ангиудыг автоматаар бөглөнө. Дараа нь цаг бүрийг гараар засаж болно.'}
+      </Typography>
+    </Box>
+  );
+}
+
 function SplitDialog({ seriesId, videos, total, free, onClose, onDone }) {
   const initial = rowsFromVideos(videos);
   const [url, setUrl] = useState(initial.base);
@@ -699,6 +837,15 @@ function SplitDialog({ seriesId, videos, total, free, onClose, onDone }) {
             placeholder="https://vz-xxxx.b-cdn.net/<video-id>/playlist.m3u8"
             error={isEmbedLink(url)}
             fullWidth
+          />
+
+          <AutoSplit
+            url={url.trim().replace(/#.*$/, '')}
+            onRows={(next) => {
+              setRows(next);
+              setFreeCount((n) => Math.min(Math.max(0, Number(n) || 0), next.length));
+              toast.success(`${next.length} анги болгож хуваалаа. Шалгаад "Хадгалах" дарна уу.`);
+            }}
           />
 
           {rows.map((row, i) => {
