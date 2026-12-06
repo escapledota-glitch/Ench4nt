@@ -3,7 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { useMemo, useState, useEffect, useContext, useCallback, createContext } from 'react';
 
-import { setPersonalOffer } from './drama-data';
+import { OFFER_HOURS, setPersonalOffer } from './drama-data';
 
 // ----------------------------------------------------------------------
 // 444 Кино — нэвтрэлт ба захиалга (Supabase)
@@ -57,12 +57,14 @@ export function DramaAuthProvider({ children }) {
   // Худалдаж авсан киноны id-ууд
   const [owned, setOwned] = useState([]);
 
-  // Сарын багцын хувийн хямдрал (нэвтрэх бүрд 24 цаг) — дуусах мөч, ms
+  // Сарын багцын хямдрал (сайтад орох бүрд 3 цаг болж сунгагдана) — дуусах мөч, ms
+  // Зочин: хөтөч дээр; нэвтэрсэн: серверт (төлбөрийн үнэ үүгээр тооцогдоно)
   const [offerUntil, setOfferUntil] = useState(0);
   const syncOffer = useCallback(async (session, start) => {
     if (!session?.access_token) {
-      setPersonalOffer(0);
-      setOfferUntil(0);
+      const until = Date.now() + OFFER_HOURS * 3600 * 1000;
+      setPersonalOffer(until);
+      setOfferUntil(until);
       return;
     }
     try {
@@ -134,7 +136,8 @@ export function DramaAuthProvider({ children }) {
       setUser(u);
       await loadSubscription(u);
       setLoading(false);
-      if (u) syncOffer(data.session, false);
+      // Орж ирэх бүрд хямдрал 3 цаг болж сунгагдана
+      syncOffer(data.session, true);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -145,7 +148,7 @@ export function DramaAuthProvider({ children }) {
       setTimeout(() => loadSubscription(u), 0);
       // Нэвтэрмэгц 24 цагийн хувийн хямдрал (хүчинтэй нь байвал түүнийгээ)
       if (event === 'SIGNED_IN') setTimeout(() => syncOffer(session, true), 0);
-      if (event === 'SIGNED_OUT') setTimeout(() => syncOffer(null, false), 0);
+      if (event === 'SIGNED_OUT') setTimeout(() => syncOffer(null, true), 0);
     });
 
     return () => listener.subscription.unsubscribe();

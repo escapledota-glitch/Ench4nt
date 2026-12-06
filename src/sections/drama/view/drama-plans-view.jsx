@@ -161,11 +161,6 @@ export function DramaPlansView() {
               </Box>
               <Box sx={{ mt: 0.3, fontSize: 13, color: p.popular ? C.accent2 : p.was ? '#fca5a5' : C.muted }}>{p.note}</Box>
               {p.was && p.popular && <PromoTimer sx={{ mt: 1 }} />}
-              {p.id === 'month' && !p.was && !user && (
-                <Box sx={{ mt: 0.75, fontSize: 12.5, color: C.gold, fontWeight: 700 }}>
-                  Нэвтэрвэл 24 цагийн турш 9,900₮
-                </Box>
-              )}
               <Box component="ul" sx={{ display: { xs: 'none', md: 'grid' }, gap: 1, listStyle: 'none', p: 0, m: 0, mt: 2.5 }}>
                 {PLAN_BENEFITS.map((b) => (
                   <Box component="li" key={b} sx={{ display: 'flex', gap: 1, fontSize: 14, color: 'rgba(244,240,250,0.85)' }}>

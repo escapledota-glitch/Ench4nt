@@ -3,8 +3,8 @@ import { PROMO_ENDS, OFFER_HOURS, promoActive } from 'src/sections/drama/drama-d
 import { db, HttpError, errorResponse } from '../admin/_lib';
 
 // ----------------------------------------------------------------------
-// Сарын багцын хувийн хямдрал (нийтийн хямдрал дууссаны дараа)
-//   POST { start: true }  → нэвтэрсэн даруйд: хүчинтэй хямдрал байхгүй бол шинэ 24 цаг эхлүүлнэ
+// Сарын багцын хувийн хямдрал
+//   POST { start: true }  → сайтад орж ирэх бүрд: хямдралыг дахин OFFER_HOURS (3 цаг) болгож сунгана
 //   POST { start: false } → одоогийнхыг л буцаана
 //   → { until }  (ms; 0 = хямдралгүй)
 // Толгойд: Authorization: Bearer <Supabase хэрэглэгчийн токен>
@@ -30,7 +30,8 @@ export async function POST(request) {
 
     const meta = user.app_metadata || {};
     let until = Number(meta.offer_until) || 0;
-    if (until <= now && body.start === true) {
+    // Орж ирэх бүрд дахин бүтэн хугацаагаар сунгана
+    if (body.start === true) {
       until = now + OFFER_HOURS * 3600 * 1000;
       const { error } = await db().auth.admin.updateUserById(user.id, {
         app_metadata: { ...meta, offer_until: until },
