@@ -4,6 +4,8 @@ import { useRef, useEffect, forwardRef } from 'react';
 
 import Box from '@mui/material/Box';
 
+import { DEFAULT_SUB_MASK } from 'src/lib/subtitles';
+
 // ----------------------------------------------------------------------
 // <video> + Bunny Stream (HLS .m3u8) дэмжлэг.
 // iPhone/Safari HLS-ийг шууд тоглуулна (чанарыг автоматаар сонгоно);
@@ -32,7 +34,25 @@ const INLINE_ATTRS = {
   't7-video-player-type': 'inline',
 };
 
-export const KinoVideo = forwardRef(function KinoVideo({ src, quality = -1, onLevels, onLevelSwitched, ...other }, ref) {
+// Видеог өөрийн тоглуулагчаар "булаадаг" хөтчүүд (Redmi/Xiaomi Mi Browser, Oppo, Vivo, Huawei,
+// UC, Quark, QQ, Baidu ...) — хуудсан дээрх хадмалын давхарга харагдахгүй байж болно.
+// Ийм үед хөтчийн өөрийн (<track>) хадмалыг асаана.
+export const hijacksVideo = () =>
+  typeof navigator !== 'undefined' &&
+  /MiuiBrowser|XiaoMi\/|Mint Browser|HeyTapBrowser|OppoBrowser|VivoBrowser|HuaweiBrowser|HonorBrowser|UCBrowser|UCWEB|Quark|MQQBrowser|baiduboxapp|baidubrowser|SogouMobileBrowser|2345Browser|LieBaoFast/i.test(
+    navigator.userAgent
+  );
+
+/**
+ * subtitleUrl  — VTT файл (<track> болгоно)
+ * nativeSubs   — хөтчийн өөрийн хадмалыг харуулах эсэх (үгүй бол нуугдмал, давхарга зурна)
+ * subStyle     — { x, y, width, delay } байрлал, хоцролт
+ */
+export const KinoVideo = forwardRef(function KinoVideo(
+  { src, quality = -1, onLevels, onLevelSwitched, subtitleUrl, nativeSubs = false, subStyle, children, ...other },
+  ref
+) {
+  const trackRef = useRef(null);
   const hlsRef = useRef(null);
   const qualityRef = useRef(quality);
   qualityRef.current = quality;
@@ -109,7 +129,62 @@ export const KinoVideo = forwardRef(function KinoVideo({ src, quality = -1, onLe
     if (hlsRef.current) applyQuality(hlsRef.current, quality);
   }, [quality]);
 
-  return <Box component="video" ref={ref} {...INLINE_ATTRS} {...other} />;
+  // <track>-ийн горим + байрлал/хоцролт
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    const delay = Number(subStyle?.delay) || 0;
+    const y = Number(subStyle?.y);
+    // Хуучин хадмалыг нуух хаалт (HTML) видеоны дээр байдаг тул хөтчийн хадмалыг түүний доор гаргана
+    const m = { ...DEFAULT_SUB_MASK, ...(subStyle?.mask || {}) };
+    // Хаалт байвал доод талаас ~10%, үгүй бол админы байрлал (y%)
+    const fromBottom = m.on ? 10 : Number.isFinite(y) ? Math.max(4, 100 - y) : 10;
+    const apply = () => {
+      const tt = el.track;
+      if (!tt) return;
+      tt.mode = nativeSubs ? 'showing' : 'hidden';
+      // object-fit: cover үед хөтөч хадмалыг тайрагдсан (дэлгэцээс өргөн) зурагт байрлуулдаг —
+      // харагдах хэсгийн өргөнд багтаана
+      const v = el.parentElement;
+      const ar = v?.videoWidth && v?.videoHeight ? v.videoWidth / v.videoHeight : 0;
+      const box = v?.clientWidth && v?.clientHeight ? v.clientWidth / v.clientHeight : 0;
+      const visible = ar && box ? Math.min(1, box / ar) : 1;
+      const size = Math.round(visible * 92);
+      Array.from(tt.cues || []).forEach((c) => {
+        if (c.__k444 === undefined) c.__k444 = [c.startTime, c.endTime];
+        c.startTime = c.__k444[0] + delay;
+        c.endTime = c.__k444[1] + delay;
+        try {
+          // Мөрөөр байрлуулна (snapToLines) — урт өгүүлбэр хоёр мөр болж багтана
+          c.snapToLines = true;
+          c.line = -Math.max(1, Math.round(((v?.clientHeight || 700) * fromBottom) / 100 / 23));
+          c.position = 50;
+          c.size = size;
+        } catch {
+          // хуучин хөтөч
+        }
+      });
+    };
+    apply();
+    const v = el.parentElement;
+    el.addEventListener('load', apply);
+    v?.addEventListener('loadedmetadata', apply);
+    window.addEventListener('resize', apply);
+    return () => {
+      el.removeEventListener('load', apply);
+      v?.removeEventListener('loadedmetadata', apply);
+      window.removeEventListener('resize', apply);
+    };
+  }, [subtitleUrl, nativeSubs, subStyle?.delay, subStyle?.y, subStyle?.mask?.on]);
+
+  return (
+    <Box component="video" ref={ref} {...INLINE_ATTRS} {...other}>
+      {subtitleUrl && (
+        <track key={subtitleUrl} ref={trackRef} kind="subtitles" src={subtitleUrl} srcLang="mn" label="Монгол" default />
+      )}
+      {children}
+    </Box>
+  );
 });
 
 function applyQuality(hls, p) {

@@ -12,7 +12,7 @@ import { normalizeSubtitleStyle } from 'src/lib/subtitles';
 
 import { PaywallOffers } from '../drama-buy';
 import { useDramaAuth } from '../drama-auth';
-import { isHls, KinoVideo } from '../drama-video';
+import { isHls, KinoVideo, hijacksVideo } from '../drama-video';
 import { useDramaStore } from '../use-drama-store';
 import { C, Icon , NotFoundState } from '../drama-ui';
 import { useCatalog, useStreamUrl } from '../drama-catalog';
@@ -82,6 +82,30 @@ export function DramaPlayerView({ id, initialEp }) {
   // Видеоны зураг дэлгэц дээр хаана байгааг тооцож хадмалыг түүнд наана
   const pictureBox = usePictureBox(frameRef, videoAspect, !!series);
   const [isFs, setIsFs] = useState(false);
+  // Хөтчийн өөрийн хадмал: видеог булаадаг хөтөч эсвэл видео өөрөө бүтэн дэлгэц болсон үед
+  const [hijack, setHijack] = useState(false);
+  const [videoFs, setVideoFs] = useState(false);
+  useEffect(() => setHijack(hijacksVideo()), []);
+  useEffect(() => {
+    const v = videoRef.current;
+    const on = () => setVideoFs(true);
+    const off = () => setVideoFs(false);
+    const doc = () => {
+      const fe = document.fullscreenElement || document.webkitFullscreenElement;
+      setVideoFs(!!fe && fe.tagName === 'VIDEO');
+    };
+    v?.addEventListener('webkitbeginfullscreen', on);
+    v?.addEventListener('webkitendfullscreen', off);
+    document.addEventListener('fullscreenchange', doc);
+    document.addEventListener('webkitfullscreenchange', doc);
+    return () => {
+      v?.removeEventListener('webkitbeginfullscreen', on);
+      v?.removeEventListener('webkitendfullscreen', off);
+      document.removeEventListener('fullscreenchange', doc);
+      document.removeEventListener('webkitfullscreenchange', doc);
+    };
+  });
+  const nativeSubs = (hijack || videoFs) && !editing;
   const [fsTip, setFsTip] = useState(false);
 
   const total = series?.episodes ?? 1;
@@ -482,6 +506,9 @@ export function DramaPlayerView({ id, initialEp }) {
             <KinoVideo
               ref={videoRef}
               src={videoSrc}
+              subtitleUrl={stream.subtitles?.[0]?.url || null}
+              nativeSubs={nativeSubs}
+              subStyle={activeStyle}
               poster={series.poster}
               controlsList="nodownload noremoteplayback"
               // "цагаан бичгийг бүдгэрүүлэх" нь видеоны зургийг унших шаардлагатай
@@ -535,7 +562,20 @@ export function DramaPlayerView({ id, initialEp }) {
                 if (partStart && v.currentTime < partStart - 0.5) v.currentTime = partStart;
               }}
               onEnded={() => (isMovie ? setPaused(true) : goTo(ep + 1))}
-              sx={{ width: 1, height: 1, objectFit: 'cover', display: 'block' }}
+              sx={{
+                width: 1,
+                height: 1,
+                objectFit: 'cover',
+                display: 'block',
+                '&::cue': {
+                  color: '#fff',
+                  backgroundColor: 'rgba(0,0,0,0.6)',
+                  textShadow: '0 0 4px #000, 0 1px 3px #000',
+                  fontSize: '17px',
+                  fontWeight: 600,
+                  lineHeight: 1.35,
+                },
+              }}
             />
           )}
         </Box>
@@ -551,6 +591,7 @@ export function DramaPlayerView({ id, initialEp }) {
             style={activeStyle}
             box={pictureBox}
             editing={editing}
+            showText={!nativeSubs}
           />
         )}
 

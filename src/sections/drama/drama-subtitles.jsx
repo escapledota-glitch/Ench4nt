@@ -486,6 +486,7 @@ export function SubtitleLayers({ videoRef, url, style, box, showText = true, edi
               height: box.height,
               left: Math.max(0, box.left),
               width: Math.min(box.width, box.visibleWidth ?? box.width),
+              transform: 'translateZ(0)',
               pointerEvents: 'none',
               zIndex: 1,
             }}
