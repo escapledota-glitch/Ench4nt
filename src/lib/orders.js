@@ -29,7 +29,7 @@ export async function resolveProduct(arg) {
   return { kind: 'movie', item: s.id, days: null, product: s.title, amount: MOVIE_PRICE };
 }
 
-// Шинэ захиалга. method: 'qpay' → нэхэмжлэх үүсгэнэ, 'bank' → шууд төлөгдсөн + claim холбоос
+// Шинэ захиалга. method: 'qpay' → нэхэмжлэх үүсгэнэ, 'bank' → "waiting" (админ "Орсон" дарж баталгаажуулна)
 export async function createOrder(productArg, note, method = 'qpay') {
   const p = await resolveProduct(productArg);
   const id = randomCode(8);
@@ -49,7 +49,10 @@ export async function createOrder(productArg, note, method = 'qpay') {
     throw new HttpError(500, /kino_orders/.test(error.message) ? 'kino_orders хүснэгт алга — supabase/orders.sql-ийг ажиллуулна уу' : error.message);
   }
 
-  if (method === 'bank') return markPaid(id, null, { notify: false });
+  if (method === 'bank') {
+    const { data: order } = await db().from('kino_orders').select('*').eq('id', id).single();
+    return order;
+  }
 
   const inv = await createInvoice({
     senderNo: id,
@@ -119,32 +122,30 @@ export const customerText = (o) =>
 export const paidMessage = (o) =>
   `✅ ${o.note || 'Үйлчлүүлэгч'} paid ${o.product} (${fmtMnt(o.amount)}, ${o.payment_method}). Send:\n${customerText(o)}`;
 
-// Telegram HTML горимд зориулж (Telegram-д тод харагдана, Messenger руу хуулахад энгийн бичвэр болно)
-const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const priceMn = (n) => `${Number(n || 0).toLocaleString('en-US')}₮`;
 
-// Үйлчлүүлэгч рүү Messenger-ээр илгээх QPay мессеж. url байхгүй бол (QR зурагтай үед) холбоосгүй.
+// Үйлчлүүлэгч рүү Messenger-ээр илгээх QPay мессеж (энгийн бичвэр — яг хуулагдана).
+// url байхгүй бол (QR зурагтай үед) холбоосны оронд QR-ийн заавар.
 export function invoiceMessage(o, url = o.qpay_short_url) {
   const plan = o.kind === 'plan' ? planProduct(o.item) : null;
   const offer =
     o.kind === 'plan'
       ? [
-          `🔥 ${esc(plan?.label || o.product)} ердөө <b>${priceMn(o.amount)}!</b>`,
-          `✨ ${esc(plan?.perk || 'Бүх кино хязгааргүй үзээрэй!')}`,
+          `🔥 ${plan?.label || o.product} ердөө ${priceMn(o.amount)}!`,
+          `✨ ${plan?.perk || 'Бүх кино хязгааргүй үзээрэй!'}`,
         ]
-      : [`🎞 <b>${esc(o.product)}</b>`, `🔥 Бүтэн кино ердөө <b>${priceMn(o.amount)}!</b>`];
+      : [`🎞 ${o.product}`, `🔥 Бүтэн кино ердөө ${priceMn(o.amount)}!`];
   return [
-    '🎬🍿 <b>КИНОГОО БҮТНЭЭР НЬ ҮЗЭХ ҮҮ?</b>',
+    '🎬🍿 КИНОГОО БҮТНЭЭР НЬ ҮЗЭХ ҮҮ?',
     '',
     ...offer,
     '🎉 7 хоног бүр 20 шинэ кино нэмэгдэнэ!',
     '',
-    '💳 <b>QPAY-ээр төлөх:</b>',
-    url ? `👇 ${esc(url)}` : '👇 Доорх QR кодыг банкны аппаар уншуулна уу',
+    '💳 QPAY-ээр төлөх:',
+    url ? `👇 ${url}` : '👇 Доорх QR кодыг банкны аппаар уншуулна уу',
     '',
-    '📸 Төлбөр төлсний дараа SS-ээ чат руу илгээгээрэй.',
-    '',
-    '❤️ <b>Төлбөр баталгаажмагц кино үзэх линк автоматаар илгээгдэнэ!</b>',
+    '✅ Төлбөр төлөгдмөгц кино үзэх линк танд хэдхэн минутын дотор ирнэ.',
+    '❓ Төлсөн ч линк ирэхгүй бол энд бичээрэй.',
   ].join('\n');
 }
 
