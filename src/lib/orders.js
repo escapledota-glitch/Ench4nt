@@ -102,7 +102,10 @@ export async function markPaid(id, paymentId, { notify = true } = {}) {
     const { data: o } = await db().from('kino_orders').select('*').eq('id', id).maybeSingle();
     return o;
   }
-  if (notify) await notifyAdmin(paidMessage(updated));
+  if (notify) {
+    await notifyAdmin(paidMessage(updated));
+    await notifyAdmin(customerText(updated), { reply_markup: claimButtons(updated) });
+  }
   return updated;
 }
 
@@ -119,8 +122,17 @@ export async function settleOrder(id) {
 export const customerText = (o) =>
   `✅ Төлбөр баталгаажлаа! Та доорх линкээр ороод утасны дугаараар бүртгүүлээд хүссэн киногоо үзээрэй👉 ${claimUrl(o.claim_code)}`;
 
-export const paidMessage = (o) =>
-  `✅ ${o.note || 'Үйлчлүүлэгч'} paid ${o.product} (${fmtMnt(o.amount)}, ${o.payment_method}). Send:\n${customerText(o)}`;
+// Группт ирэх мэдэгдэл (доор нь хуулахад бэлэн бичвэр тусдаа мессежээр)
+export const paidMessage = (o) => `✅ ${o.note || 'Нэргүй'} төлсөн – ${o.product} ${fmtMnt(o.amount)}`;
+
+// Хэрэглэгчийн бичвэрийн товчнууд: хуулах (Telegram 256 тэмдэгтээс бага бол) + шинэ линк гаргах
+export function claimButtons(o) {
+  const text = customerText(o);
+  const rows = [];
+  if (text.length <= 256) rows.push([{ text: '📋 Холбоос хуулах', copy_text: { text } }]);
+  rows.push([{ text: '🔁 Дахин гаргах', callback_data: `regen:${o.id}` }]);
+  return { inline_keyboard: rows };
+}
 
 const priceMn = (n) => `${Number(n || 0).toLocaleString('en-US')}₮`;
 

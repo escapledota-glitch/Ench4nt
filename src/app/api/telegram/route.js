@@ -5,7 +5,16 @@ import { db } from 'src/app/api/kino/admin/_lib';
 import { getSession, setSession, clearSession } from 'src/lib/bot/session';
 import { MOVIE_PRICE, planProduct, PLAN_PRODUCTS } from 'src/lib/order-products';
 import { movieById, priceText, productKeyboard, movieIdFromText, looksLikeSiteLink } from 'src/lib/bot/catalog';
-import { fmtMnt, markPaid, createOrder, settleOrder, customerText, invoiceMessage } from 'src/lib/orders';
+import {
+  fmtMnt,
+  markPaid,
+  createOrder,
+  settleOrder,
+  claimButtons,
+  customerText,
+  invoiceMessage,
+  regenerateClaim,
+} from 'src/lib/orders';
 
 // ----------------------------------------------------------------------
 // Telegram админ бот (webhook, группт). Зөвхөн TELEGRAM_CHAT_ID-аас ирснийг гүйцэтгэнэ,
@@ -141,10 +150,8 @@ async function createQpay(chatId, item, name) {
 }
 
 async function sendClaim(chatId, o, title) {
-  await send(chatId, title);
-  const text = customerText(o);
-  const row = copyRow('📋 Холбоос хуулах', text);
-  return send(chatId, text, row ? { reply_markup: { inline_keyboard: [row] } } : {});
+  if (title) await send(chatId, title);
+  return send(chatId, customerText(o), { reply_markup: claimButtons(o) });
 }
 
 // ---------- Захиалгууд (түр: өнөөдрийнх; дараагийн алхамд хуудаслалттай) ----------
@@ -301,6 +308,7 @@ async function onCallback(cb) {
   const closeButtons = () => tg('editMessageReplyMarkup', { chat_id: chatId, message_id: msgId, reply_markup: { inline_keyboard: [] } });
 
   if (data === 'noop') return undefined;
+  if (data === 'close') return closeButtons();
   if (data === 'cancel') {
     await clearSession(chatId, userId);
     await closeButtons();
@@ -364,6 +372,35 @@ async function onCallback(cb) {
 
   m = data.match(/^chk:([0-9A-Z]{8})$/);
   if (m) return checkOrder(chatId, m[1]);
+
+  // 🔁 Дахин гаргах: шинэ claim линк (хуучин нь ажиллахаа болино) — эхлээд асууна
+  m = data.match(/^regen:([0-9A-Z]{8})$/);
+  if (m) {
+    const { data: o } = await db().from('kino_orders').select('*').eq('id', m[1]).maybeSingle();
+    if (!o) return send(chatId, 'Захиалга олдсонгүй');
+    if (o.status === 'claimed') {
+      return send(
+        chatId,
+        `☑️ ${o.id} — хэрэглэгч энэ линкийг аль хэдийн ашигласан, эрх нь дансанд нь байна. Асуудал байвал "👤 Эрх удирдах"-аар шалгана уу.`
+      );
+    }
+    if (o.status !== 'paid') return send(chatId, `${o.id}: ${o.status} — төлөгдсөн захиалга биш.`);
+    return send(chatId, `🔁 ${o.note || 'Нэргүй'} · ${o.product}\nШинэ линк гаргах уу? Хуучин линк ажиллахаа болино.`, {
+      reply_markup: {
+        inline_keyboard: [[{ text: '✅ Тийм', callback_data: `regenok:${o.id}` }, { text: '❌ Үгүй', callback_data: 'close' }]],
+      },
+    });
+  }
+  m = data.match(/^regenok:([0-9A-Z]{8})$/);
+  if (m) {
+    await closeButtons();
+    try {
+      const o = await regenerateClaim(m[1]);
+      return sendClaim(chatId, o, `🔁 Шинэ линк — ${o.note || 'Нэргүй'} · ${o.product}. Хуучин линк ажиллахаа больсон:`);
+    } catch (err) {
+      return send(chatId, `⚠️ ${err.message}`);
+    }
+  }
 
   return undefined;
 }
