@@ -197,3 +197,29 @@ export async function POST(request) {
   // Telegram дахин илгээхгүйн тулд үргэлж 200
   return ok();
 }
+
+// Төлөв шалгах (нууц утга буцаахгүй): тохиргоо байгаа эсэх + Telegram-ийн webhook-ийн сүүлийн алдаа
+export async function GET() {
+  const info = process.env.TELEGRAM_TOKEN ? await tg('getWebhookInfo', {}) : null;
+  const want = 'https://444ulaanbaatar.com/api/telegram/';
+  return Response.json(
+    {
+      env: {
+        TELEGRAM_TOKEN: !!process.env.TELEGRAM_TOKEN,
+        TELEGRAM_CHAT_ID: !!process.env.TELEGRAM_CHAT_ID,
+        TELEGRAM_SECRET: !!process.env.TELEGRAM_SECRET,
+        QPAY: !!(process.env.QPAY_USERNAME && process.env.QPAY_PASSWORD && process.env.QPAY_INVOICE_CODE),
+      },
+      webhook: info
+        ? {
+            set: !!info.url,
+            urlCorrect: info.url === want,
+            pending: info.pending_update_count,
+            lastError: info.last_error_message || null,
+            lastErrorAt: info.last_error_date ? new Date(info.last_error_date * 1000).toISOString() : null,
+          }
+        : null,
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
+}
