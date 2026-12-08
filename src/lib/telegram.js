@@ -25,6 +25,26 @@ export async function tg(method, payload) {
   }
 }
 
+// Зураг илгээх (base64 PNG — ж: QPay-ийн qr_image). Telegram base64 хүлээж авдаггүй тул файл болгож илгээнэ.
+export async function tgPhotoBase64(chatId, base64, caption = '') {
+  const token = process.env.TELEGRAM_TOKEN;
+  if (!token || !base64) return null;
+  try {
+    const bytes = Buffer.from(String(base64).replace(/^data:image\/\w+;base64,/, ''), 'base64');
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    if (caption) form.append('caption', caption.slice(0, 1024));
+    form.append('photo', new Blob([bytes], { type: 'image/png' }), 'qpay.png');
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: form, cache: 'no-store' });
+    const body = await res.json().catch(() => ({}));
+    if (!body.ok) console.error('telegram sendPhoto', body.description);
+    return body.result ?? null;
+  } catch (err) {
+    console.error('telegram sendPhoto', err.message);
+    return null;
+  }
+}
+
 // Админ руу мессеж (HTML горимгүй — хэрэглэгчийн бичсэн нэр алдаа үүсгэхгүй)
 export const notifyAdmin = (text, extra = {}) =>
   tg('sendMessage', { chat_id: process.env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true, ...extra });

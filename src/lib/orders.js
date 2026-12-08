@@ -62,14 +62,18 @@ export async function createOrder(productArg, note, method = 'qpay') {
     throw new HttpError(502, `QPay нэхэмжлэх үүссэнгүй: ${err.message}`);
   });
 
-  const shortUrl = inv.qPay_shortUrl || inv.qpay_shortUrl || inv.urls?.[0]?.link || '';
+  // Зөвхөн вэб холбоос (qPay_shortUrl). urls[]-ийн банкны deeplink (khanbank:// гэх мэт)-ийг
+  // мессежид ХЭЗЭЭ Ч ашиглахгүй — Messenger дээр нээгдэхгүй.
+  const raw = String(inv.qPay_shortUrl || '').trim();
+  const shortUrl = /^https?:\/\//i.test(raw) ? raw : '';
   const { data: order } = await db()
     .from('kino_orders')
-    .update({ qpay_invoice_id: inv.invoice_id, qpay_short_url: shortUrl })
+    .update({ qpay_invoice_id: inv.invoice_id, qpay_short_url: shortUrl || null })
     .eq('id', id)
     .select('*')
     .single();
-  return order;
+  // Богино холбоос ирээгүй бол QR зургийг (base64 PNG) зураг болгон илгээнэ — DB-д хадгалахгүй
+  return { ...order, qr_image: shortUrl ? null : inv.qr_image || null };
 }
 
 // waiting → paid (нэг л удаа), claim код үүсгэнэ, Telegram-д мэдэгдэнэ

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'crypto';
 
-import { tg } from 'src/lib/telegram';
+import { tg, tgPhotoBase64 } from 'src/lib/telegram';
 import { db } from 'src/app/api/kino/admin/_lib';
 import { PLAN_PRODUCTS, MOVIE_PRICE } from 'src/lib/order-products';
 import { fmtMnt, createOrder, settleOrder, customerText, invoiceMessage } from 'src/lib/orders';
@@ -64,8 +64,12 @@ async function runOrder(chatId, product, note, method) {
       await reply(chatId, `🏦 ${o.note || ''} — ${o.product} ${fmtMnt(o.amount)} (банк) бүртгэлээ. Send:`);
       await reply(chatId, customerText(o));
     } else {
-      // Хуулахад бэлэн: тусдаа мессеж
-      await reply(chatId, invoiceMessage(o));
+      // Хуулахад бэлэн: тусдаа мессеж (зөвхөн qPay_shortUrl; байхгүй бол QR зураг)
+      if (o.qpay_short_url) await reply(chatId, invoiceMessage(o));
+      else if (o.qr_image)
+        await tgPhotoBase64(chatId, o.qr_image, `💳 ${o.product} – ${fmtMnt(o.amount)}
+QR кодыг банкны аппаар уншуулж төлнө үү.`);
+      else await reply(chatId, `⚠️ ${o.id}: QPay төлбөрийн холбоос ч, QR ч ирсэнгүй. /check ${o.id} эсвэл дахин үүсгэнэ үү.`);
       await reply(chatId, `ℹ️ Захиалга ${o.id} · ${o.note || 'нэргүй'} — төлөгдмөгц энд мэдэгдэнэ.`);
     }
   } catch (err) {
