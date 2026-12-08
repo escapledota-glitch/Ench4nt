@@ -23,6 +23,14 @@ export const PLAN_PRODUCTS = [
   // { id: 'year', name: '1 жилийн эрх', price: 99000, days: 365 },
 ];
 
+// "👤 Эрх удирдах"-аар гараар олгох багцууд (QPay товчинд харагдахгүй).
+// Үнэ нь банк/QPay-ээр олгоход захиалгын тайланд бичигдэнэ; "Үнэгүй" бол 0.
+export const GRANT_PLANS = [
+  { id: 'month', name: '1 сарын эрх', button: '➕ 1 сар', price: 4900, days: 30 },
+  { id: 'week', name: '7 хоногийн эрх', button: '➕ 7 хоног', price: 12900, days: 7 }, // сарын эрх хямдралтай тул 7 хоног илүү үнэтэй
+];
+export const grantPlan = (id) => GRANT_PLANS.find((p) => p.id === id);
+
 // Нэг кино (киноны id = сайтын хаяг: /drama/<id>)
 export const MOVIE_PRICE = 3000;
 

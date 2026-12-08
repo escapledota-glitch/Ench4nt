@@ -35,17 +35,18 @@ export const looksLikeSiteLink = (text) => /444ulaanbaatar\.com\//i.test(String(
 
 export const priceText = (n) => `${Number(n || 0).toLocaleString('en-US')}₮`;
 
-// Бүтээгдэхүүн сонгох товчнууд. flow: 'q' (QPay) | 'b' (банк) ...; page: кинонуудын хуудас
+// Бүтээгдэхүүн сонгох товчнууд. flow: 'q' (QPay) | 'b' (банк) | 'a' (эрх удирдах: зөвхөн кино); page: кинонуудын хуудас
 export async function productKeyboard(flow, page = 0) {
   const movies = await listMovies();
   const pages = Math.max(1, Math.ceil(movies.length / PAGE_SIZE));
   const p = Math.min(Math.max(0, page), pages - 1);
-  const rows = PLAN_PRODUCTS.map((pl) => [
+  const rows = (flow === 'a' ? [] : PLAN_PRODUCTS).map((pl) => [
     { text: `📅 ${pl.button || pl.name} – ${priceText(pl.price)}`, callback_data: `p:${flow}:${pl.id}` },
   ]);
   movies.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).forEach((mv) => {
     const title = mv.title.length > 34 ? `${mv.title.slice(0, 33)}…` : mv.title;
-    rows.push([{ text: `🎬 ${title} – ${priceText(MOVIE_PRICE)}`, callback_data: `p:${flow}:${mv.id}`.slice(0, 64) }]);
+    const label = flow === 'a' ? `🎬 ${title}` : `🎬 ${title} – ${priceText(MOVIE_PRICE)}`;
+    rows.push([{ text: label, callback_data: `p:${flow}:${mv.id}`.slice(0, 64) }]);
   });
   if (pages > 1) {
     const nav = [];

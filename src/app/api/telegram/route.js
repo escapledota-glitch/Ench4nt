@@ -15,6 +15,7 @@ import {
   invoiceMessage,
   regenerateClaim,
 } from 'src/lib/orders';
+import { normPhone, lookup, cardText, cardKeyboard, removeKeyboard, grantTarget, grant, revoke, PAYMENT_LABEL } from 'src/lib/bot/access';
 
 // ----------------------------------------------------------------------
 // Telegram админ бот (webhook, группт). Зөвхөн TELEGRAM_CHAT_ID-аас ирснийг гүйцэтгэнэ,
@@ -218,6 +219,167 @@ async function checkOrder(chatId, id) {
 
 const SOON = '🛠 Энэ хэсэг дараагийн алхамд нэмэгдэнэ.';
 
+// ---------- 👤 Эрх удирдах ----------
+const CANCEL_ROW = [{ text: '✖ Болих', callback_data: 'cancel' }];
+const EXPIRED = '⌛ Хугацаа дууссан. "👤 Эрх удирдах"-аас дахин эхлүүлнэ үү.';
+const tgUserName = (from) => (from?.username ? `@${from.username}` : [from?.first_name, from?.last_name].filter(Boolean).join(' ') || String(from?.id || ''));
+
+async function askPhone(chatId, userId) {
+  await setSession(chatId, userId, { flow: 'a', step: 'phone' });
+  return send(chatId, '👤 Эрх удирдах\n📱 Хэрэглэгчийн утасны дугаар? (8 оронтой)', {
+    reply_markup: { inline_keyboard: [CANCEL_ROW] },
+  });
+}
+
+async function showCard(chatId, userId, phone) {
+  const info = await lookup(phone);
+  await setSession(chatId, userId, { flow: 'a', step: 'card', phone });
+  const hint = info.user ? '' : '\n\nℹ️ Эрх нэмбэл энэ дугаараар сайтад анх нэвтрэхэд автоматаар идэвхжинэ.';
+  return send(chatId, `${cardText(info)}${hint}`.slice(0, 4000), { reply_markup: cardKeyboard(info) });
+}
+
+async function askPayment(chatId, userId, state, target) {
+  await setSession(chatId, userId, { ...state, step: 'pay', kind: target.kind, item: target.item });
+  return send(chatId, `👤 ${state.phone}\n➕ ${target.name}\n\nТөлбөрийн төрөл?`, {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: PAYMENT_LABEL.bank, callback_data: 'ap:bank' }],
+        [{ text: PAYMENT_LABEL.qpay, callback_data: 'ap:qpay' }],
+        [{ text: PAYMENT_LABEL.free, callback_data: 'ap:free' }],
+        CANCEL_ROW,
+      ],
+    },
+  });
+}
+
+async function accessPickMovie(chatId, userId, movieId, closeButtons) {
+  const state = await getSession(chatId, userId);
+  if (state.flow !== 'a' || !state.phone) return send(chatId, EXPIRED);
+  const target = await grantTarget('movie', movieId);
+  if (!target) return send(chatId, 'Энэ кино олдсонгүй. Доороос сонгоно уу:', { reply_markup: await productKeyboard('a') });
+  if (closeButtons) await closeButtons();
+  return askPayment(chatId, userId, state, target);
+}
+
+// Эрх удирдахын бичвэр алхмууд (дугаар, киноны холбоос, шалтгаан). Зохицсон бол true.
+async function accessText(chatId, userId, state, text) {
+  if (state.step === 'phone') {
+    const phone = normPhone(text);
+    if (!phone) {
+      await send(chatId, '⚠️ 8 оронтой утасны дугаар оруулна уу (жишээ: 99112233).', { reply_markup: { inline_keyboard: [CANCEL_ROW] } });
+      return true;
+    }
+    await showCard(chatId, userId, phone);
+    return true;
+  }
+  if (state.step === 'movie' && looksLikeSiteLink(text)) {
+    const id = movieIdFromText(text);
+    await accessPickMovie(chatId, userId, id || '-', null);
+    return true;
+  }
+  if (state.step === 'reason') {
+    const reason = text.slice(0, 300);
+    await setSession(chatId, userId, { ...state, step: 'rconfirm', reason });
+    await send(chatId, `👤 ${state.phone}\n➖ ${state.whatName}\n📝 Шалтгаан: ${reason}\n\nЭрхийг хасах уу?`, {
+      reply_markup: { inline_keyboard: [[{ text: '✅ Тийм', callback_data: 'arok' }, { text: '❌ Үгүй', callback_data: 'cancel' }]] },
+    });
+    return true;
+  }
+  return false;
+}
+
+// Эрх удирдахын товчнууд (ac:*, ap:*, ag*, ar*). Зохицсон бол true.
+async function accessCallback(cb, data, closeButtons) {
+  const chatId = cb.message?.chat?.id;
+  const userId = cb.from?.id;
+  if (!/^(ac|ap|ar):|^(agok|arok)$/.test(data)) return false;
+  const state = await getSession(chatId, userId);
+  if (state.flow !== 'a' || !state.phone) {
+    await send(chatId, EXPIRED);
+    return true;
+  }
+
+  let m = data.match(/^ac:add:(month|week)$/);
+  if (m) {
+    await closeButtons();
+    await askPayment(chatId, userId, state, await grantTarget('plan', m[1]));
+    return true;
+  }
+  if (data === 'ac:movie') {
+    await closeButtons();
+    await setSession(chatId, userId, { ...state, step: 'movie' });
+    await send(chatId, `👤 ${state.phone}\n🎬 Кино сонгоно уу эсвэл киноны холбоосыг буулгана уу:`, { reply_markup: await productKeyboard('a') });
+    return true;
+  }
+  m = data.match(/^ap:(bank|qpay|free)$/);
+  if (m) {
+    if (state.step !== 'pay') return send(chatId, EXPIRED).then(() => true);
+    const target = await grantTarget(state.kind, state.item);
+    await closeButtons();
+    await setSession(chatId, userId, { ...state, step: 'gconfirm', payment: m[1] });
+    const extend = target.kind === 'plan' ? '\n(Идэвхтэй эрх байвал дуусах өдрөөс нь сунгана)' : '';
+    await send(chatId, `👤 ${state.phone}\n➕ ${target.name}\nТөлбөр: ${PAYMENT_LABEL[m[1]]}${extend}\n\nЭрх нэмэх үү?`, {
+      reply_markup: { inline_keyboard: [[{ text: '✅ Тийм', callback_data: 'agok' }, { text: '❌ Үгүй', callback_data: 'cancel' }]] },
+    });
+    return true;
+  }
+  if (data === 'agok') {
+    if (state.step !== 'gconfirm') return send(chatId, EXPIRED).then(() => true);
+    await closeButtons();
+    await setSession(chatId, userId, { flow: 'a', step: 'card', phone: state.phone }); // давхар дарахаас хамгаална
+    try {
+      const target = await grantTarget(state.kind, state.item);
+      const res = await grant({ phone: state.phone, target, payment: state.payment, tgUser: tgUserName(cb.from) });
+      const orderNote = res.order ? ` · захиалга ${res.order}` : '';
+      await send(
+        chatId,
+        res.pregrant
+          ? `⏳ ${state.phone}: ${target.name} хадгаллаа — сайтад анх нэвтрэхэд автоматаар идэвхжинэ${orderNote}.`
+          : `✅ ${state.phone}: ${target.name} нэмэгдлээ${orderNote}.`
+      );
+    } catch (err) {
+      await send(chatId, `⚠️ ${err.message}`);
+    }
+    await showCard(chatId, userId, state.phone);
+    return true;
+  }
+  if (data === 'ac:rm') {
+    const info = await lookup(state.phone);
+    await closeButtons();
+    await send(chatId, `👤 ${state.phone}\n➖ Юуг хасах вэ?`, { reply_markup: removeKeyboard(info) });
+    return true;
+  }
+  m = data.match(/^ar:(sub|mv:[a-z0-9-]+|pg:\d+)$/);
+  if (m) {
+    const info = await lookup(state.phone);
+    const what = m[1];
+    let whatName = null;
+    if (what === 'sub' && info.sub?.active) whatName = 'Сарын эрх';
+    if (what.startsWith('mv:')) whatName = info.movies.find((x) => x.id === what.slice(3))?.title;
+    if (what.startsWith('pg:')) whatName = info.pending.find((g) => String(g.id) === what.slice(3))?.title;
+    if (!whatName) return send(chatId, 'Олдсонгүй — аль хэдийн хасагдсан байж магадгүй.').then(() => true);
+    if (what.startsWith('pg:')) whatName += ' (урьдчилсан)';
+    await closeButtons();
+    await setSession(chatId, userId, { ...state, step: 'reason', what, whatName });
+    await send(chatId, `👤 ${state.phone}\n➖ ${whatName}\n\n📝 Хасах шалтгаанаа бичнэ үү:`, { reply_markup: { inline_keyboard: [CANCEL_ROW] } });
+    return true;
+  }
+  if (data === 'arok') {
+    if (state.step !== 'rconfirm') return send(chatId, EXPIRED).then(() => true);
+    await closeButtons();
+    await setSession(chatId, userId, { flow: 'a', step: 'card', phone: state.phone });
+    try {
+      await revoke({ phone: state.phone, what: state.what, reason: state.reason, tgUser: tgUserName(cb.from) });
+      await send(chatId, `✅ ${state.phone}: ${state.whatName} хасагдлаа.`);
+    } catch (err) {
+      await send(chatId, `⚠️ ${err.message}`);
+    }
+    await showCard(chatId, userId, state.phone);
+    return true;
+  }
+  return false;
+}
+
 // ---------- Мессеж ----------
 async function onMessage(msg) {
   const chatId = msg.chat?.id;
@@ -257,6 +419,8 @@ async function onMessage(msg) {
     case M.help:
       return send(chatId, GUIDE, { reply_markup: MAIN_KEYBOARD });
     case M.access:
+      return askPhone(chatId, userId);
+    // (📊 / 🔍 — дараагийн алхамд)
     case M.today:
     case M.search:
       return send(chatId, SOON);
@@ -265,6 +429,9 @@ async function onMessage(msg) {
   }
 
   const state = await getSession(chatId, userId);
+
+  // 👤 Эрх удирдах: дугаар / киноны холбоос / шалтгаан
+  if (state.flow === 'a' && (await accessText(chatId, userId, state, text))) return undefined;
 
   // Бүтээгдэхүүн сонгох алхамд киноны холбоос буулгасан
   if (state.step === 'product' && looksLikeSiteLink(text)) {
@@ -315,7 +482,9 @@ async function onCallback(cb) {
     return send(chatId, '✖ Болиулсан.');
   }
 
-  let m = data.match(/^pp:([qb]):(\d+)$/);
+  if (await accessCallback(cb, data, closeButtons)) return undefined;
+
+  let m = data.match(/^pp:([qba]):(\d+)$/);
   if (m) {
     return tg('editMessageReplyMarkup', {
       chat_id: chatId,
@@ -324,7 +493,8 @@ async function onCallback(cb) {
     });
   }
 
-  m = data.match(/^p:([qb]):([a-z0-9-]+)$/);
+  m = data.match(/^p:([qba]):([a-z0-9-]+)$/);
+  if (m && m[1] === 'a') return accessPickMovie(chatId, userId, m[2], closeButtons);
   if (m) {
     const info = await productInfo(m[2]);
     if (!info) return send(chatId, '⚠️ Бүтээгдэхүүн олдсонгүй.');
