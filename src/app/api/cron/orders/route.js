@@ -17,7 +17,7 @@ export async function GET(request) {
   }
   const before = new Date(Date.now() - ORDER_EXPIRE_HOURS * 3600e3).toISOString();
   const { data, error } = await db()
-    .from('orders')
+    .from('kino_orders')
     .update({ status: 'expired' })
     .eq('status', 'waiting')
     .lt('created_at', before)

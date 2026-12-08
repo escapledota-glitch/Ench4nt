@@ -27,7 +27,7 @@ const withLink = (o) => ({ ...o, customer_text: o.claim_code ? customerText(o) :
 
 async function search(q) {
   const s = String(q || '').trim();
-  let query = db().from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+  let query = db().from('kino_orders').select('*').order('created_at', { ascending: false }).limit(50);
   if (/^[0-9A-Za-z]{8}$/.test(s) && !/^\d{8}$/.test(s)) query = query.eq('id', s.toUpperCase());
   else if (/^[0-9A-Za-z]{12}$/.test(s)) query = query.eq('claim_code', s.toUpperCase());
   else if (/^\+?(976)?\d{8}$/.test(s.replace(/\s/g, ''))) {

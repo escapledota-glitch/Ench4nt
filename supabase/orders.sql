@@ -4,7 +4,7 @@
 -- Дахин ажиллуулахад аюулгүй. Одоо байгаа хүснэгтүүдийг өөрчлөхгүй.
 -- ============================================================
 
-create table if not exists public.orders (
+create table if not exists public.kino_orders (
   id                  text primary key,                         -- богино код, ж: K7Q2M9XA
   product             text not null,                            -- харагдах нэр: "1 сар", "Кино: 1995 ..."
   kind                text not null check (kind in ('plan', 'movie')),
@@ -25,17 +25,17 @@ create table if not exists public.orders (
   paid_at             timestamptz,
   claimed_at          timestamptz
 );
-create index if not exists orders_created_idx on public.orders (created_at desc);
-create index if not exists orders_status_idx on public.orders (status, created_at);
-create index if not exists orders_claimed_by_idx on public.orders (claimed_by_user_id);
+create index if not exists kino_orders_created_idx on public.kino_orders (created_at desc);
+create index if not exists kino_orders_status_idx on public.kino_orders (status, created_at);
+create index if not exists kino_orders_claimed_by_idx on public.kino_orders (claimed_by_user_id);
 
 -- Бодлого байхгүй = хөтчөөс огт хандах боломжгүй, зөвхөн сервер (service role)
-alter table public.orders enable row level security;
+alter table public.kino_orders enable row level security;
 
 -- ------------------------------------------------------------
 -- Эрх олгох (багц бол идэвхтэй хугацаан дээр нэмнэ, кино бол худалдан авалт)
 -- ------------------------------------------------------------
-create or replace function public.grant_order_access(o public.orders, p_user uuid)
+create or replace function public.grant_order_access(o public.kino_orders, p_user uuid)
 returns void
 language plpgsql
 security definer
@@ -70,9 +70,9 @@ security definer
 set search_path = public
 as $$
 declare
-  o public.orders;
+  o public.kino_orders;
 begin
-  select * into o from public.orders where claim_code = p_code for update;
+  select * into o from public.kino_orders where claim_code = p_code for update;
   if o.id is null then
     return jsonb_build_object('result', 'not_found');
   end if;
@@ -94,7 +94,7 @@ begin
 
   perform public.grant_order_access(o, p_user);
 
-  update public.orders
+  update public.kino_orders
      set status = 'claimed', claimed_by_user_id = p_user, claimed_at = now()
    where id = o.id;
 
@@ -113,9 +113,9 @@ security definer
 set search_path = public
 as $$
 declare
-  o public.orders;
+  o public.kino_orders;
 begin
-  select * into o from public.orders where id = p_order for update;
+  select * into o from public.kino_orders where id = p_order for update;
   if o.id is null then raise exception 'order not found'; end if;
   if o.status not in ('paid', 'claimed') then raise exception 'order is not paid'; end if;
 
@@ -133,16 +133,16 @@ begin
     perform public.grant_order_access(o, p_user);
   end if;
 
-  update public.orders
+  update public.kino_orders
      set status = 'claimed', claimed_by_user_id = p_user, claimed_at = now()
    where id = o.id;
   return jsonb_build_object('result', 'ok');
 end;
 $$;
 
-revoke all on function public.grant_order_access(public.orders, uuid) from public, anon, authenticated;
+revoke all on function public.grant_order_access(public.kino_orders, uuid) from public, anon, authenticated;
 revoke all on function public.claim_order(text, uuid) from public, anon, authenticated;
 revoke all on function public.move_order(text, uuid) from public, anon, authenticated;
-grant execute on function public.grant_order_access(public.orders, uuid) to service_role;
+grant execute on function public.grant_order_access(public.kino_orders, uuid) to service_role;
 grant execute on function public.claim_order(text, uuid) to service_role;
 grant execute on function public.move_order(text, uuid) to service_role;

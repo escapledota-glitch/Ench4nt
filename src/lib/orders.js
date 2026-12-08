@@ -34,7 +34,7 @@ export async function createOrder(productArg, note, method = 'qpay') {
   const p = await resolveProduct(productArg);
   const id = randomCode(8);
   const { error } = await db()
-    .from('orders')
+    .from('kino_orders')
     .insert({
       id,
       product: p.product,
@@ -46,7 +46,7 @@ export async function createOrder(productArg, note, method = 'qpay') {
       payment_method: method,
     });
   if (error) {
-    throw new HttpError(500, /orders/.test(error.message) ? 'orders хүснэгт алга — supabase/orders.sql-ийг ажиллуулна уу' : error.message);
+    throw new HttpError(500, /kino_orders/.test(error.message) ? 'kino_orders хүснэгт алга — supabase/orders.sql-ийг ажиллуулна уу' : error.message);
   }
 
   if (method === 'bank') return markPaid(id, null, { notify: false });
@@ -58,13 +58,13 @@ export async function createOrder(productArg, note, method = 'qpay') {
     amount: p.amount,
     callbackUrl: `${SITE_URL}/api/qpay/callback/?order=${id}`,
   }).catch(async (err) => {
-    await db().from('orders').update({ status: 'expired' }).eq('id', id);
+    await db().from('kino_orders').update({ status: 'expired' }).eq('id', id);
     throw new HttpError(502, `QPay нэхэмжлэх үүссэнгүй: ${err.message}`);
   });
 
   const shortUrl = inv.qPay_shortUrl || inv.qpay_shortUrl || inv.urls?.[0]?.link || '';
   const { data: order } = await db()
-    .from('orders')
+    .from('kino_orders')
     .update({ qpay_invoice_id: inv.invoice_id, qpay_short_url: shortUrl })
     .eq('id', id)
     .select('*')
@@ -76,7 +76,7 @@ export async function createOrder(productArg, note, method = 'qpay') {
 export async function markPaid(id, paymentId, { notify = true } = {}) {
   const code = randomCode(12);
   const { data: updated } = await db()
-    .from('orders')
+    .from('kino_orders')
     .update({
       status: 'paid',
       paid_at: new Date().toISOString(),
@@ -92,7 +92,7 @@ export async function markPaid(id, paymentId, { notify = true } = {}) {
 
   // Аль хэдийн төлөгдсөн (callback давхар ирсэн) бол дахин мэдэгдэхгүй
   if (!updated) {
-    const { data: o } = await db().from('orders').select('*').eq('id', id).maybeSingle();
+    const { data: o } = await db().from('kino_orders').select('*').eq('id', id).maybeSingle();
     return o;
   }
   if (notify) await notifyAdmin(paidMessage(updated));
@@ -101,7 +101,7 @@ export async function markPaid(id, paymentId, { notify = true } = {}) {
 
 // QPay-ээс ШУУД шалгаж байж төлөгдсөн гэж тэмдэглэнэ (callback-д итгэхгүй)
 export async function settleOrder(id) {
-  const { data: o } = await db().from('orders').select('*').eq('id', id).maybeSingle();
+  const { data: o } = await db().from('kino_orders').select('*').eq('id', id).maybeSingle();
   if (!o || !['waiting', 'expired'].includes(o.status) || !o.qpay_invoice_id) return o;
   const r = await checkInvoice(o.qpay_invoice_id);
   if (!r.paid || r.paidAmount < o.amount) return o;
@@ -121,7 +121,7 @@ export const invoiceMessage = (o) => `💳 ${o.product} – ${fmtMnt(o.amount)}\
 export async function regenerateClaim(id) {
   const code = randomCode(12);
   const { data } = await db()
-    .from('orders')
+    .from('kino_orders')
     .update({ claim_code: code, claim_expires_at: new Date(Date.now() + CLAIM_DAYS * 864e5).toISOString() })
     .eq('id', id)
     .eq('status', 'paid')

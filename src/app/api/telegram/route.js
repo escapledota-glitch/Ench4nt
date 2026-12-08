@@ -83,7 +83,7 @@ const todayStartUb = () => {
 async function listOrders(chatId) {
   // QPay-ийн мэдэгдэл ирээгүй байж магадгүй — хүлээгдэж буйг дахин шалгана
   const { data: pending } = await db()
-    .from('orders')
+    .from('kino_orders')
     .select('id')
     .eq('status', 'waiting')
     .not('qpay_invoice_id', 'is', null)
@@ -92,7 +92,7 @@ async function listOrders(chatId) {
   await Promise.all((pending || []).map((o) => settleOrder(o.id).catch(() => null)));
 
   const { data, error } = await db()
-    .from('orders')
+    .from('kino_orders')
     .select('*')
     .in('status', ['waiting', 'paid'])
     .gte('created_at', todayStartUb())
