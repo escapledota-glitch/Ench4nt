@@ -119,7 +119,34 @@ export const customerText = (o) =>
 export const paidMessage = (o) =>
   `✅ ${o.note || 'Үйлчлүүлэгч'} paid ${o.product} (${fmtMnt(o.amount)}, ${o.payment_method}). Send:\n${customerText(o)}`;
 
-export const invoiceMessage = (o) => `💳 ${o.product} – ${fmtMnt(o.amount)}\nТөлөх: ${o.qpay_short_url}`;
+// Telegram HTML горимд зориулж (Telegram-д тод харагдана, Messenger руу хуулахад энгийн бичвэр болно)
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const priceMn = (n) => `${Number(n || 0).toLocaleString('en-US')}₮`;
+
+// Үйлчлүүлэгч рүү Messenger-ээр илгээх QPay мессеж. url байхгүй бол (QR зурагтай үед) холбоосгүй.
+export function invoiceMessage(o, url = o.qpay_short_url) {
+  const plan = o.kind === 'plan' ? planProduct(o.item) : null;
+  const offer =
+    o.kind === 'plan'
+      ? [
+          `🔥 ${esc(plan?.label || o.product)} ердөө <b>${priceMn(o.amount)}!</b>`,
+          `✨ ${esc(plan?.perk || 'Бүх кино хязгааргүй үзээрэй!')}`,
+        ]
+      : [`🎞 <b>${esc(o.product)}</b>`, `🔥 Бүтэн кино ердөө <b>${priceMn(o.amount)}!</b>`];
+  return [
+    '🎬🍿 <b>КИНОГОО БҮТНЭЭР НЬ ҮЗЭХ ҮҮ?</b>',
+    '',
+    ...offer,
+    '🎉 7 хоног бүр 20 шинэ кино нэмэгдэнэ!',
+    '',
+    '💳 <b>QPAY-ээр төлөх:</b>',
+    url ? `👇 ${esc(url)}` : '👇 Доорх QR кодыг банкны аппаар уншуулна уу',
+    '',
+    '📸 Төлбөр төлсний дараа SS-ээ чат руу илгээгээрэй.',
+    '',
+    '❤️ <b>Төлбөр баталгаажмагц кино үзэх линк автоматаар илгээгдэнэ!</b>',
+  ].join('\n');
+}
 
 // Шинэ claim код (хуучин холбоос ажиллахаа болино). Зөвхөн ашиглаагүй захиалгад.
 export async function regenerateClaim(id) {

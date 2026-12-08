@@ -65,10 +65,8 @@ async function runOrder(chatId, product, note, method) {
       await reply(chatId, customerText(o));
     } else {
       // Хуулахад бэлэн: тусдаа мессеж (зөвхөн qPay_shortUrl; байхгүй бол QR зураг)
-      if (o.qpay_short_url) await reply(chatId, invoiceMessage(o));
-      else if (o.qr_image)
-        await tgPhotoBase64(chatId, o.qr_image, `💳 ${o.product} – ${fmtMnt(o.amount)}
-QR кодыг банкны аппаар уншуулж төлнө үү.`);
+      if (o.qpay_short_url) await reply(chatId, invoiceMessage(o), { parse_mode: 'HTML' });
+      else if (o.qr_image) await tgPhotoBase64(chatId, o.qr_image, invoiceMessage(o, null), { parse_mode: 'HTML' });
       else await reply(chatId, `⚠️ ${o.id}: QPay төлбөрийн холбоос ч, QR ч ирсэнгүй. /check ${o.id} эсвэл дахин үүсгэнэ үү.`);
       await reply(chatId, `ℹ️ Захиалга ${o.id} · ${o.note || 'нэргүй'} — төлөгдмөгц энд мэдэгдэнэ.`);
     }

@@ -29,11 +29,13 @@ export async function fetchSeriesMeta(id) {
 export function seriesMetadata(series, suffix = '') {
   if (!series) return { title: '444 Кино' };
   const title = `${series.title}${suffix} — 444 Кино`;
-  const image = series.backdrop || series.poster;
+  const description = series.description || 'Бүтэн цувралыг 444 Кино дээр үзээрэй.';
+  // Зураг: /og/<id>/ — постероос хийсэн 1200×630 (төгсгөлийн "/" — redirect-гүй)
+  const image = { url: `/og/${encodeURIComponent(series.id)}/`, width: 1200, height: 630, alt: series.title, type: 'image/png' };
   return {
     title,
-    description: series.description,
-    openGraph: { title, description: series.description, images: image ? [image] : [], type: 'video.tv_show' },
-    twitter: { card: 'summary_large_image', title, description: series.description, images: image ? [image] : [] },
+    description,
+    openGraph: { title, description, type: 'video.tv_show', siteName: '444 Кино', locale: 'mn_MN', images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
   };
 }

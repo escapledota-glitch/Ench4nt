@@ -15,7 +15,23 @@ export const metadata = {
     apple: [{ url: '/kino/apple-touch-icon.png', sizes: '180x180' }],
   },
   appleWebApp: { capable: true, title: '444 Кино', statusBarStyle: 'black-translucent' },
-  openGraph: { siteName: '444 Кино', locale: 'mn_MN', description: 'Хамгийн сонирхолтой богино цуврал кино утсаараа хаанаас ч, хэзээ ч үзээрэй.' },
+  // Facebook / Messenger-ийн холбоосны preview: том, тод зураг (1200×630)
+  metadataBase: new URL('https://444ulaanbaatar.com'),
+  openGraph: {
+    type: 'website',
+    siteName: '444 Кино',
+    locale: 'mn_MN',
+    url: '/drama/',
+    title: '444 Кино — Богино цуврал, кино онлайн',
+    description: 'Хамгийн сонирхолтой богино цуврал кино утсаараа хаанаас ч, хэзээ ч үзээрэй.',
+    images: [{ url: '/kino/og.jpg', width: 1200, height: 630, alt: '444 Кино', type: 'image/jpeg' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '444 Кино — Богино цуврал, кино онлайн',
+    description: 'Хамгийн сонирхолтой богино цуврал кино утсаараа хаанаас ч, хэзээ ч үзээрэй.',
+    images: ['/kino/og.jpg'],
+  },
 };
 
 export default function Layout({ children }) {

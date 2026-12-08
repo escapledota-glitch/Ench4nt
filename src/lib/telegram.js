@@ -26,7 +26,7 @@ export async function tg(method, payload) {
 }
 
 // Зураг илгээх (base64 PNG — ж: QPay-ийн qr_image). Telegram base64 хүлээж авдаггүй тул файл болгож илгээнэ.
-export async function tgPhotoBase64(chatId, base64, caption = '') {
+export async function tgPhotoBase64(chatId, base64, caption = '', { parse_mode } = {}) {
   const token = process.env.TELEGRAM_TOKEN;
   if (!token || !base64) return null;
   try {
@@ -34,6 +34,7 @@ export async function tgPhotoBase64(chatId, base64, caption = '') {
     const form = new FormData();
     form.append('chat_id', String(chatId));
     if (caption) form.append('caption', caption.slice(0, 1024));
+    if (parse_mode) form.append('parse_mode', parse_mode);
     form.append('photo', new Blob([bytes], { type: 'image/png' }), 'qpay.png');
     const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: form, cache: 'no-store' });
     const body = await res.json().catch(() => ({}));
