@@ -5,10 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
 
-import { supabase } from 'src/lib/supabase';
-
 import { C, FONT } from '../drama-ui';
-import { useDramaAuth } from '../drama-auth';
+import { supabase, useDramaAuth } from '../drama-auth';
 
 // ----------------------------------------------------------------------
 // Messenger-ээр илгээсэн claim холбоос: /claim/<код> → энд.
@@ -27,6 +25,7 @@ export function DramaClaimView({ code }) {
   const { user, loading, refreshAccess, signOut } = useDramaAuth();
   const [state, setState] = useState({ status: 'working', message: '' });
   const started = useRef(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (loading || started.current) return;
@@ -36,28 +35,42 @@ export function DramaClaimView({ code }) {
       return;
     }
     started.current = true;
+    setState({ status: 'working', message: '' });
     (async () => {
-      try {
-        const { data } = await supabase.auth.getSession();
-        const res = await fetch('/api/claim/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` },
-          body: JSON.stringify({ code }),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (body.result === 'ok') {
-          setState({ status: 'ok', message: 'Амжилттай! Таны дансанд нэмэгдлээ 🎬' });
-          await refreshAccess?.();
-          router.replace(body.redirect || '/drama');
-          return;
+      let body = null;
+      // Сүлжээ түр тасарвал 3 хүртэл удаа дахин оролдоно (давхар дуудахад аюулгүй — ижил данс бол "ok")
+      for (let i = 0; i < 3 && !body; i += 1) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          const res = await fetch('/api/claim/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` },
+            body: JSON.stringify({ code }),
+          });
+          body = await res.json().catch(() => ({ error: `Серверийн алдаа (${res.status})` }));
+        } catch {
+          await new Promise((r) => setTimeout(r, 1200));
         }
-        setState({ status: 'error', result: body.result, message: MESSAGES[body.result] || body.error || MESSAGES.not_found });
-      } catch {
-        started.current = false;
-        setState({ status: 'error', message: 'Интернэт холболтоо шалгаад дахин оролдоно уу.' });
       }
+      if (!body) {
+        started.current = false;
+        setState({ status: 'error', result: 'network', message: 'Интернэт холболтоо шалгаад дахин оролдоно уу.' });
+        return;
+      }
+      if (body.result === 'ok') {
+        setState({ status: 'ok', message: 'Амжилттай! Таны дансанд нэмэгдлээ 🎬' });
+        // Эрх аль хэдийн хадгалагдсан — эндээс гарах алдаа хэрэглэгчид нөлөөлөхгүй
+        try {
+          await refreshAccess?.();
+        } catch {
+          // ignore
+        }
+        router.replace(body.redirect || '/drama');
+        return;
+      }
+      setState({ status: 'error', result: body.result, message: MESSAGES[body.result] || body.error || MESSAGES.not_found });
     })();
-  }, [loading, user, code, router, refreshAccess]);
+  }, [loading, user, code, router, refreshAccess, attempt]);
 
   const switchAccount = async () => {
     await signOut?.();
@@ -97,6 +110,11 @@ export function DramaClaimView({ code }) {
                 '@keyframes claimBar': { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(250%)' } },
               }}
             />
+          </Box>
+        )}
+        {state.status === 'error' && state.result === 'network' && (
+          <Box component="button" onClick={() => setAttempt((a) => a + 1)} sx={{ ...btn, background: C.grad, color: C.ink }}>
+            Дахин оролдох
           </Box>
         )}
         {state.status === 'error' && state.result === 'used' && (

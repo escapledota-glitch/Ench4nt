@@ -163,7 +163,7 @@ export function PhoneLogin({ onBack, onError }) {
   const choosePin = (value) => {
     onError('');
     if (weakPin(value)) {
-      onError('Хэт амархан PIN байна (1111, 1234 гэх мэт). Өөр код сонгоно уу.');
+      onError('Хэт амархан PIN байна (1111, 1234 гэх мэт). Өөр код зохиож үүсгэнэ үү.');
       setPin('');
       return;
     }
@@ -175,7 +175,7 @@ export function PhoneLogin({ onBack, onError }) {
   const confirmPin = async (value) => {
     onError('');
     if (value !== newPin) {
-      onError('PIN код таарахгүй байна. Дахин сонгоно уу.');
+      onError('PIN код таарахгүй байна. Дахин зохиож үүсгэнэ үү.');
       setPin('');
       setNewPin('');
       setStep('setpin');
@@ -272,7 +272,7 @@ export function PhoneLogin({ onBack, onError }) {
             {busy ? 'Түр хүлээнэ үү…' : 'Үргэлжлүүлэх'}
           </GoldButton>
           <Box sx={{ fontSize: 11.5, color: C.muted, textAlign: 'center', lineHeight: 1.5 }}>
-            Анх удаа бол 4 оронтой PIN код сонгоно. Дараа нь дугаар + PIN-ээр нэвтэрнэ.
+            Анх удаа бол 4 оронтой PIN кодоо шинээр зохиож үүсгэнэ. Дараа нь дугаар + PIN-ээр нэвтэрнэ.
           </Box>
         </Box>
       )}
@@ -326,7 +326,7 @@ export function PhoneLogin({ onBack, onError }) {
             {step === 'pin'
               ? 'PIN кодоо оруулна уу'
               : step === 'setpin'
-                ? '4 оронтой PIN код сонгоно уу'
+                ? 'PIN кодоо шинээр зохиож үүсгэнэ үү'
                 : 'PIN кодоо дахин оруулна уу'}
           </Box>
           <PinInput value={pin} onChange={onPinChange} disabled={busy} key={step} />
