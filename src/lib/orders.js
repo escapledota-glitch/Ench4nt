@@ -114,7 +114,7 @@ export async function settleOrder(id) {
 
 // Үйлчлүүлэгч рүү Messenger-ээр илгээх бичвэр
 export const customerText = (o) =>
-  `✅ Төлбөр баталгаажлаа! 🎬 ${o.product} 👉 ${claimUrl(o.claim_code)}`;
+  `✅ Төлбөр баталгаажлаа! Та доорх линкээр ороод утасны дугаараар бүртгүүлээд хүссэн киногоо үзээрэй👉 ${claimUrl(o.claim_code)}`;
 
 export const paidMessage = (o) =>
   `✅ ${o.note || 'Үйлчлүүлэгч'} paid ${o.product} (${fmtMnt(o.amount)}, ${o.payment_method}). Send:\n${customerText(o)}`;
