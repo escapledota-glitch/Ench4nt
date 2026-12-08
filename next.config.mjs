@@ -35,7 +35,11 @@ const nextConfig = {
   },
   // Үндсэн хаяг шууд 444 Кино руу
   async redirects() {
-    return [{ source: '/', destination: '/drama/', permanent: false }];
+    return [
+      { source: '/', destination: '/drama/', permanent: false },
+      // Messenger-ээр илгээх богино холбоос: /claim/<код>
+      { source: '/claim/:code', destination: '/drama/claim/:code/', permanent: false },
+    ];
   },
   eslint: {
     ignoreDuringBuilds: true,
